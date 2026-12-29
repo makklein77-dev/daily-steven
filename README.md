@@ -1,10 +1,12 @@
 # Daily Steven
 
-A free, fan-made Pokémon battle game that runs in the browser. You get six random level 100 Pokémon and take on Steven (from Pokémon Emerald) or Red under Gen 3 rules.
+A free, fan-made Pokémon battle game that runs in the browser. You get six random level 100 Pokémon and take on one of five champions: Steven, Red, Blue, Lance or Cynthia. Battles use Gen 3 rules, except Cynthia's, which use Gen 4.
+
+Play it at **https://makklein77-dev.github.io/daily-steven/**
 
 - One daily battle against each opponent, plus unlimited practice and random teams
-- Standard, Tough and Hard levels, and a Classic level for Red
-- Stats, weaknesses, move coverage and matchups on one page
+- Standard, Tough and Hard levels, plus a Classic level for everyone but Steven
+- Stats, weaknesses, move coverage and matchups on one page, and damage estimates in battle
 - Choose which of the 89 Pokémon can show up
 - Win–loss record and streaks, saved in your browser
 
