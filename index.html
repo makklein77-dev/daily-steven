@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Steven</title>
+<meta name="description" content="A free fan-made Pokémon battle game. Get six random level 100 Pokémon and take on Steven or Red under Gen 3 rules.">
+<meta property="og:title" content="Daily Steven"><meta property="og:description" content="Six random level 100 Pokémon. Take on Steven or Red.">
+<meta name="claude:search" content="Daily Steven is a turn-based Gen 3 Pokémon battle game in the browser. You get six random level 100 Pokémon each day and fight Steven's team from Emerald or Red's team from Mt. Silver. Four difficulties up to a hard mode, a planning view with stats, weaknesses and matchups, random teams, a choosable pool, a win–loss tracker with streaks and per-Pokémon records, and a share grid. Dark cave scene with a waterfall. A daily game like Wordle, in the style of Daily Red.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0b2229;--deep:#071519;--rise:#12333c;--line:#28525c;--ink:#e9f1ec;--soft:#a5bfc0;--stone:#e6e9dc;--stoneInk:#15272b;--stoneSoft:#50656a;--ember:#ff6a3d;--emberDeep:#c33f17;--good:#46c07a;--warn:#e9b13b;--bad:#e2503f}
+body[data-champ=red]{--bg:#201a22;--deep:#141017;--rise:#322a36;--line:#57495a;--soft:#c3b6c1;--ember:#ff5a4e;--emberDeep:#ad2a21}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.55 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Saira Condensed",Saira,sans-serif;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,38px)}h3{font-size:22px;font-weight:700}p{margin:0}
+.px{font-family:DotGothic16,"Courier New",monospace}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid var(--ember);outline-offset:3px;border-radius:6px}
+.btn{background:var(--ember);color:#1d0a03;font-weight:700;font-size:18px;padding:12px 26px;border-radius:10px;box-shadow:0 5px 0 var(--emberDeep)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--emberDeep)}
+.btn2{border:2px solid var(--line);border-radius:10px;padding:10px 18px;font-weight:600;background:var(--rise)}
+.btn2:hover{border-color:var(--soft)}
+.link{text-decoration:underline;text-underline-offset:4px;font-weight:600}
+.soft{color:var(--soft)}[hidden]{display:none!important}
+.type{display:inline-block;font-size:13px;font-weight:700;line-height:1;padding:5px 8px;border-radius:5px;color:#fff;background:var(--t)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between;padding-block:12px}
+.logo{font:800 28px/1 "Saira Condensed",sans-serif;text-align:left}
+.when{display:flex;gap:18px;font-size:16px;color:var(--soft)}
+</style>
+<header><div class="wrap"><button class="logo" data-act="home">Daily Steven</button><div class="when px"><span id="no"></span><span id="next"></span></div></div></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(20px,3vw,44px);align-items:center;padding-block:14px 44px}
+.hero h1{font-size:clamp(38px,5vw,52px)}
+.hero .lede{margin-top:14px;color:var(--soft);max-width:44ch}
+.cta{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;align-items:center}
+.who{margin-bottom:16px}.who button{font:800 22px/1 "Saira Condensed",sans-serif;padding:0 22px}.who .on{background:var(--ember);color:#1d0a03}
+.diff{margin-top:20px}.diff p{margin-top:8px;font-size:15px;color:var(--soft);min-height:3.1em}.diff+.cta{margin-top:12px}
+.note{margin-top:16px;font-size:15px;color:var(--soft)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .scene{order:-1}}
+.scene{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:3px solid var(--deep);background:#0d3038;isolation:isolate;container-type:inline-size}
+.scene svg.bg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.fall{animation:fall 1.6s linear infinite}@keyframes fall{to{stroke-dashoffset:-60}}
+.mon{position:absolute;display:grid;place-items:end center;transition:transform .25s,opacity .25s}
+.mon img{image-rendering:pixelated;width:100%;height:100%;object-fit:contain;object-position:bottom}
+.mon.foe{right:11%;top:9%;width:25cqw;height:25cqw}
+.mon.me{left:9%;bottom:-3%;width:33cqw;height:33cqw}
+.mon.out{opacity:0;transform:translateY(24%)}
+.mon.hit{animation:hit .32s steps(2) 1}@keyframes hit{25%{opacity:.15}50%{opacity:1}75%{opacity:.15}}
+.mon.foe.act{transform:translate(-8%,6%)}.mon.me.act{transform:translate(8%,-6%)}
+.tok{position:relative;display:block;width:72%;aspect-ratio:1;margin-bottom:8%;border-radius:50%;border:max(2px,.5cqw) solid rgba(255,255,255,.85);background:linear-gradient(135deg,var(--a) 50%,var(--b) 50%)}
+.tok svg{position:absolute;inset:22%;width:56%;height:56%}.tok.two svg{width:36%;height:36%;inset:auto}.tok.two svg:first-child{left:15%;top:15%}.tok.two svg:last-child{right:15%;bottom:15%}
+.box{position:absolute;width:40%;background:var(--stone);color:var(--stoneInk);border-radius:8px;padding:1.3cqw 1.8cqw 1.4cqw;box-shadow:.5cqw .5cqw 0 rgba(4,16,20,.55);font-size:clamp(12px,2.35cqw,19px);line-height:1.25}
+.box.foe{left:3.5%;top:5.5%}.box.me{right:3.5%;bottom:6%}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp{height:max(7px,1.3cqw);border-radius:9px;background:#9fb0a9;overflow:hidden;margin:.8cqw 0;border:2px solid var(--stoneInk)}
+.hp i{display:block;height:100%;background:var(--good);transition:width .45s linear}
+.hp i.mid{background:var(--warn)}.hp i.low{background:var(--bad)}
+.pips{display:flex;gap:4px}.pips i{width:max(7px,1.5cqw);height:max(7px,1.5cqw);border-radius:50%;background:#2c474d}.pips i.on{background:var(--ember)}.pips i.ko{background:transparent;border:2px solid #9fb0a9}
+.st{background:#7a3f94;color:#fff;border-radius:4px;padding:0 .4em;font-size:.82em}
+.bo{font-size:.8em;color:var(--stoneSoft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<main id="home">
+<div class="wrap hero"><div>
+<div class="seg who" role="group" aria-label="Opponent"><button data-act="champ" data-v="steven">Steven</button><button data-act="champ" data-v="red">Red</button></div>
+<h1 id="title">Beat Steven with today's six.</h1>
+<p class="lede" id="lede"></p>
+<div class="diff"><div class="seg" role="group" aria-label="Difficulty"><button data-act="foe" data-v="classic">Classic</button><button data-act="foe" data-v="tuned">Standard</button><button data-act="foe" data-v="tough">Tough</button><button data-act="foe" data-v="hard">Hard</button></div><p id="diffNote"></p></div>
+<div class="cta"><button class="btn" id="go" data-act="go">Battle Steven</button><button class="btn2" data-act="random">Randomize team</button><button class="link" id="alt" data-act="practice">Practice run</button></div>
+<p class="note" id="status" aria-live="polite">Loading the battle engine…</p>
+<p class="note" id="tally" hidden></p>
+</div><div class="scene" id="preview"></div></div>
+
+<style>
+.band{background:var(--deep);padding-block:44px}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:end;margin-bottom:22px}
+.head p{color:var(--soft);max-width:62ch;margin-top:6px}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+.card{background:var(--rise);border:3px solid transparent;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card.on{border-color:var(--ember)}.card .top{display:flex;gap:14px;align-items:center}.card .top>div:nth-child(2){flex:1}.card h3{font-size:26px;margin-bottom:6px}
+.first{font-size:14px;font-weight:700;color:var(--ember);text-align:right;width:62px;line-height:1.2}.setb{border:2px solid var(--line);border-radius:9px;padding:0 10px;font-size:14px;font-weight:600;line-height:1.15;width:74px}.setb:hover{border-color:var(--soft)}
+.kit{font-size:15px;line-height:1.4}.kit small{display:block;font-size:14px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;text-align:center}.stats div{background:var(--c);color:#132022;border-radius:6px;padding:4px 0;line-height:1.2}.stats span{display:block;font-size:13px}.stats b{font-size:17px}
+.def{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;margin:0;font-size:14px;align-items:start}.def dt{font-weight:600;white-space:nowrap;padding-top:1px}.def dd{margin:0;display:flex;flex-wrap:wrap;gap:4px}.def .bad{color:#ff9a85}.def .ok{color:#7ee2a5}.def .type{padding:4px 6px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;color:var(--soft);margin-bottom:14px}.key i{width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,#f8696b,#ffeb84,#63be7b)}
+.pic{container-type:inline-size;width:var(--s,64px);height:var(--s,64px);flex:none;display:grid;place-items:center}
+.pic img{image-rendering:pixelated;width:100%;height:100%;object-fit:contain}.pic .tok{width:94%;margin:0;border-width:2px}
+.mv4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto}
+.mv4 button{width:100%;text-align:left;background:var(--bg);border-radius:7px;padding:7px 9px;font-weight:600;font-size:15px;display:flex;gap:7px;align-items:center;line-height:1.2}.mv4 button:hover,.mv4 button.open{background:var(--line)}
+#tip{position:fixed;z-index:20;width:min(350px,calc(100vw - 24px));background:var(--stone);color:var(--stoneInk);border-radius:12px;padding:14px 16px;box-shadow:0 10px 34px rgba(0,0,0,.55);font-size:15px;line-height:1.4;pointer-events:none}
+#tip .hd{display:flex;gap:8px;align-items:center;font-weight:700;font-size:18px}#tip .sub{color:var(--stoneSoft);font-size:14px;margin-top:4px}
+#tip h4{margin:12px 0 6px;font-size:14px;font-weight:700}#tip dl{display:grid;grid-template-columns:34px minmax(0,1fr);gap:5px 8px;margin:0}#tip dt{font-weight:700}#tip dd{margin:0;display:flex;flex-wrap:wrap;gap:4px;font-weight:600}#tip .type{padding:4px 6px}
+#tip .up{color:#1f7a45}#tip .dn{color:#b03a22}
+.mv4 small{margin-left:auto;font-weight:400;color:var(--soft);font-size:14px}
+.dot{width:11px;height:11px;border-radius:3px;background:var(--t);flex:none}
+</style>
+<section class="band"><div class="wrap">
+<div class="head"><div><h2 id="teamTitle">Today's six</h2><p id="teamNote"></p></div><div class="cta" style="margin:0"><button class="btn2" data-act="random">Randomize team</button><button class="btn2" id="back" data-act="daily" hidden>Back to today's six</button></div></div>
+<div class="key"><span>Stats, low</span><i></i><span>high, ranked against everyone in the pool</span><span>Hover or tap a move to see what it hits.</span></div><div class="team" id="six"></div>
+</div></section>
+
+<style>
+.seg{display:inline-flex;background:var(--rise);border-radius:10px;padding:4px}.seg button{padding:0 clamp(9px,2.6vw,16px);border-radius:7px;font-weight:600;min-height:40px}.seg .on{background:var(--stone);color:var(--stoneInk)}.seg .on[data-v=hard]{background:var(--ember);color:#1d0a03}
+</style>
+<section style="padding-block:44px"><div class="wrap">
+<div class="head"><div><h2><span class="cn">Steven</span>'s team</h2><p id="foeNote"></p></div><div class="seg" role="group" aria-label="Difficulty"><button data-act="foe" data-v="classic">Classic</button><button data-act="foe" data-v="tuned">Standard</button><button data-act="foe" data-v="tough">Tough</button><button data-act="foe" data-v="hard">Hard</button></div></div>
+<div class="team" id="foes"></div>
+</div></section>
+
+<style>
+.mu{overflow-x:auto;margin-top:18px}.mu table{border-collapse:separate;border-spacing:4px;width:100%;min-width:720px;font-size:14px}
+.mu th{font-weight:600;text-align:left;padding:4px 8px}.mu td{background:var(--rise);border-radius:7px;padding:7px 9px;vertical-align:top;line-height:1.35}
+.mu b{font-size:16px}.mu .ko b{color:#7ee2a5}.mu .die i{color:#ff9a85}.mu i{font-style:normal;color:var(--soft);display:block}
+.mu tr>:first-child{position:sticky;left:0;background:var(--deep)}
+</style>
+<section class="band"><div class="wrap"><div class="head" style="margin:0"><div><h2>Matchups</h2><p>The best single hit each way, as a share of full HP. Green means your hit is a sure KO. Red means <span class="cn">Steven</span>'s is.</p></div><button class="btn2" id="muBtn" data-act="matchups" aria-expanded="true">Hide matchups</button></div><div class="mu" id="mu"></div></div></section>
+
+<style>
+.score{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:24px 40px;align-items:start}@media(max-width:860px){.score{grid-template-columns:minmax(0,1fr)}}
+.big{font:800 clamp(64px,10vw,104px)/.9 "Saira Condensed",sans-serif;white-space:nowrap}.streaks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;margin-top:22px}.streaks p{grid-column:1/-1;font-weight:600}.streaks b{display:block;font:800 30px/1.1 "Saira Condensed",sans-serif}
+.wl{display:grid;gap:10px}.wl>div{display:grid;grid-template-columns:92px minmax(0,1fr) 112px;gap:14px;align-items:center}.wl .meter{height:16px;border-radius:8px;background:var(--rise);overflow:hidden;display:flex}.wl .meter i{background:var(--good)}.wl .meter u{background:var(--bad)}.wl span:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.score h3{margin:0 0 12px}.score h3:not(:first-child){margin-top:26px}
+.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.mons div{display:flex;gap:10px;align-items:center;background:var(--rise);border-radius:10px;padding:6px 10px;line-height:1.3;font-weight:600}.mons small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.recent{list-style:none;margin:0;padding:0;display:grid;gap:6px}.recent li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;background:var(--rise);border-radius:10px;padding:6px 14px}.recent b{width:44px}.recent .win{color:#7ee2a5}.recent .loss{color:#ff9a85}.recent .soft{font-size:15px}.recent .six{display:flex;margin-left:auto}
+.move{margin-top:26px;color:var(--soft)}.move summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}.move textarea{width:100%;font:16px/1.4 Saira,sans-serif;background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+</style>
+<section class="wrap" style="padding-block:44px" id="record"><div class="head"><div><h2>Your record</h2><p id="recNote"></p></div><div class="seg" id="recSeg" role="group" aria-label="Show record against" hidden><button data-act="recView" data-v="all">Everyone</button><button data-act="recView" data-v="steven">Steven</button><button data-act="recView" data-v="red">Red</button></div></div><div id="rec"></div>
+<details class="move"><summary>Move your record between copies of the game</summary><p>Copy the code from one copy of the game, then paste it into the other and add it. Battles are matched up, so nothing is counted twice.</p><textarea id="code" rows="3" aria-label="Record code" spellcheck="false"></textarea><div class="cta" style="margin:0"><button class="btn2" data-act="codeOut">Get my code</button><button class="btn2" data-act="codeIn">Add pasted code</button></div><p class="note" id="codeNote" aria-live="polite"></p></details></section>
+
+
+<style>
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;margin:10px 0 26px}
+.chip{display:flex;gap:8px;align-items:center;background:var(--rise);border:2px solid var(--line);border-radius:10px;padding:3px 10px 3px 6px;font-weight:600;text-align:left}
+.chip[aria-pressed=false]{background:transparent;color:var(--soft);border-style:dashed}.chip[aria-pressed=false] .pic{opacity:.35;filter:grayscale(1)}
+.presets{display:flex;flex-wrap:wrap;gap:10px}.presets .on{background:var(--stone);color:var(--stoneInk);border-color:var(--stone)}
+</style>
+<section class="band">
+<div class="wrap"><div class="head"><div><h2>Who can show up</h2><p>Daily Red shuffles a fixed list and deals the first six. This is that list plus some extras. Tap a Pokémon to take it out of random teams. Turn off a whole group if you want it gone. Today's six always comes from the full list, so it stays put.</p></div></div>
+<div class="presets" id="presets"></div><p class="note" id="poolNote" aria-live="polite" style="margin-bottom:22px"></p><div id="pool"></div></div>
+</section>
+</main>
+
+<style>
+#battle{padding-block:6px 40px}#ref h2{margin:44px 0 16px}#ref h2+p{margin:-8px 0 0}
+.card.ko{opacity:.5}.live{font-size:14px;font-weight:700;text-align:right;width:74px;line-height:1.25;color:var(--soft)}.card.on .live{color:var(--ember)}#refMu tr>:first-child{background:var(--bg)}
+.bar{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:var(--soft)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+@media(max-width:1000px){.arena{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--deep);border-radius:14px;padding:10px;margin-top:10px;min-height:236px;display:grid}
+.say{background:var(--stone);color:var(--stoneInk);border-radius:9px;padding:20px 22px;font-size:clamp(18px,2.4vw,24px);width:100%;text-align:left;display:block}
+.menu{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:10px}
+.menu>div{background:var(--stone);color:var(--stoneInk);border-radius:9px;padding:12px}
+.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.mvb{display:flex;align-items:center;gap:9px;text-align:left;background:#fff;border:2px solid transparent;border-radius:8px;padding:10px 12px;font-size:18px;line-height:1.15;min-height:62px}
+.mvb.cur{border-color:var(--emberDeep)}
+.info{display:flex;flex-direction:column;gap:5px;font-size:16px}.info .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.info .acts button{border:2px solid var(--stoneInk);border-radius:8px;padding:0 6px}
+@media(max-width:620px){.menu{grid-template-columns:minmax(0,1fr)}.mvb{padding:8px;font-size:16px}}
+.log{background:var(--deep);border-radius:14px;display:flex;flex-direction:column;min-height:260px;position:relative}
+.log>div{padding:10px 16px}#logBody{flex:1 1 0;overflow-y:auto;min-height:220px;font-size:16px;line-height:1.45}
+#logBody .t{margin-top:12px;color:var(--ember)}#logBody .q{color:var(--soft)}#logBody .k{color:#ff9a85}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;background:var(--stone);color:var(--stoneInk);border-radius:9px;padding:12px;align-content:start}
+.sw .full .link{flex:none}#turn{white-space:nowrap}.sw .full{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
+.swb{text-align:left;background:#fff;border-radius:8px;padding:8px 10px}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto;background:#fff;border-radius:8px;overflow:hidden}.slot.open{outline:2px solid var(--emberDeep)}
+.slot .go{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 10px;text-align:left;padding:8px 4px 8px 10px;align-items:center}.slot .smb{border-left:2px solid var(--stone);padding:0 10px;font-size:15px}.slot .smb:hover,.slot .go:not(:disabled):hover{background:#eef1e6}
+.slot .hp{margin:4px 0}.slot small{font-size:13px;color:var(--stoneSoft);display:block}
+.sum{grid-column:1/-1;background:#fff;border-radius:8px;padding:12px 14px;display:grid;gap:8px;font-size:16px}.sum .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 20px}.sum .g>div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:0 9px;align-items:center}.sum small{grid-column:2/-1;font-size:14px;color:var(--stoneSoft)}
+</style>
+<main id="battle" class="wrap" hidden>
+<div class="bar px"><span id="mode"></span><span id="turn"></span></div>
+<div class="arena"><div><div class="scene" id="scene"></div><div class="panel px" id="panel"></div></div>
+<aside class="log"><div class="row"><h3>Battle log</h3><span class="px" id="count"></span></div><div id="logBody" class="px" aria-live="polite"></div><div class="row"><span>Text speed</span><div class="seg"><button data-act="speed" data-v="0">Normal</button><button data-act="speed" data-v="1">Fast</button></div></div></aside></div>
+<div id="ref"><h2>Your six</h2><div class="team" id="refMine"></div><h2><span class="cn">Steven</span>'s six</h2><div class="team" id="refFoe"></div><h2>Matchups</h2><p class="soft">Best single hit each way, as a share of full HP, before any stat changes. Green means your hit is a sure KO. Red means <span class="cn">Steven</span>'s is.</p><div class="mu" id="refMu"></div></div>
+</main>
+
+<style>
+#result{padding-block:24px 60px}.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+#result h1{font-size:clamp(38px,6vw,52px)}.grid{white-space:pre-wrap;background:var(--deep);border-radius:12px;padding:18px;margin:20px 0;font-size:18px;overflow-wrap:anywhere}
+.fin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.fin div{background:var(--rise);border-radius:10px;padding:10px;text-align:center;font-weight:600;font-size:15px}.fin .pic{margin:0 auto}.fin .ko{opacity:.45}.fin small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+footer{background:var(--deep);color:var(--soft);font-size:14px;padding-block:26px}footer p+p{margin-top:8px}
+</style>
+<main id="result" class="wrap" hidden></main>
+<div id="tip" role="tooltip" hidden></div>
+<footer><div class="wrap"><p>An unofficial, non-commercial fan project, not affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company. Pokémon and its character names are theirs.</p><p>Battles run on Pokémon Showdown's simulator (via @pkmn/sim) and damage calculator (@smogon/calc), both MIT licensed. Format and sets modelled on <a href="https://daily-red.com" style="color:inherit">daily-red.com</a>.</p></div></footer>
+
+<script src="engine.js"></script>
+<script>
+{
+const DATA = {
+  pool: [
+    {"name":"Gyarados","num":130,"item":"Leftovers","ability":"Intimidate","nature":"Serious","evs":[6,252,0,0,252,0],"moves":["Earthquake","Hydro Pump","Double-Edge","Ice Beam"],"from":"v1"},
+    {"name":"Jolteon","num":135,"item":"Magnet","ability":"Volt Absorb","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Shadow Ball","Quick Attack","Thunder"],"from":"v1"},
+    {"name":"Flygon","num":330,"item":"Soft Sand","ability":"Levitate","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Earthquake","Dragon Claw","Rock Slide","Fire Blast"],"from":"v1"},
+    {"name":"Breloom","num":286,"item":"Sitrus Berry","ability":"Effect Spore","nature":"Serious","evs":[6,252,252,0,0,0],"moves":["Sky Uppercut","Giga Drain","Mach Punch","Double-Edge"],"from":"v1"},
+    {"name":"Slowbro","num":80,"item":"Leftovers","ability":"Oblivious","nature":"Modest","evs":[6,0,252,252,0,0],"moves":["Surf","Psychic","Ice Beam","Flamethrower"],"from":"v1"},
+    {"name":"Houndoom","num":229,"item":"Charcoal","ability":"Flash Fire","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Crunch","Sludge Bomb","Fire Blast"],"from":"v1"},
+    {"name":"Arcanine","num":59,"item":"Charcoal","ability":"Intimidate","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Flamethrower","Extreme Speed","Crunch","Iron Tail"],"from":"v1"},
+    {"name":"Alakazam","num":65,"item":"Twisted Spoon","ability":"Synchronize","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Psychic","Fire Punch","Ice Punch","Thunder Punch"],"from":"v1"},
+    {"name":"Machamp","num":68,"item":"Leftovers","ability":"Guts","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Cross Chop","Rock Slide","Earthquake","Bulk Up"],"from":"v1"},
+    {"name":"Gengar","num":94,"item":"Leftovers","ability":"Levitate","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Ice Punch","Psychic","Giga Drain"],"from":"v1"},
+    {"name":"Rhydon","num":112,"item":"Leftovers","ability":"Rock Head","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Earthquake","Rock Slide","Megahorn","Double-Edge"],"from":"v1"},
+    {"name":"Starmie","num":121,"item":"Mystic Water","ability":"Natural Cure","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Surf","Psychic","Ice Beam","Thunderbolt"],"from":"v1"},
+    {"name":"Scizor","num":212,"item":"Leftovers","ability":"Swarm","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Silver Wind","Steel Wing","Slash","Swords Dance"],"from":"v1"},
+    {"name":"Heracross","num":214,"item":"Leftovers","ability":"Swarm","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Megahorn","Brick Break","Rock Slide","Earthquake"],"from":"v1"},
+    {"name":"Kingdra","num":230,"item":"Chesto Berry","ability":"Swift Swim","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Surf","Dragon Breath","Ice Beam","Rest"],"from":"v1"},
+    {"name":"Donphan","num":232,"item":"Leftovers","ability":"Sturdy","nature":"Adamant","evs":[252,252,6,0,0,0],"moves":["Earthquake","Rock Slide","Body Slam","Double-Edge"],"from":"v1"},
+    {"name":"Tyranitar","num":248,"item":"Leftovers","ability":"Sand Stream","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Rock Slide","Earthquake","Crunch","Fire Blast"],"from":"v1"},
+    {"name":"Sceptile","num":254,"item":"Miracle Seed","ability":"Overgrow","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Leaf Blade","Dragon Claw","Thunder Punch","Quick Attack"],"from":"v1"},
+    {"name":"Blaziken","num":257,"item":"Charcoal","ability":"Blaze","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Flamethrower","Sky Uppercut","Thunder Punch","Rock Slide"],"from":"v1"},
+    {"name":"Swampert","num":260,"item":"Leftovers","ability":"Torrent","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Surf","Earthquake","Ice Beam","Rock Slide"],"from":"v1"},
+    {"name":"Ludicolo","num":272,"item":"Leftovers","ability":"Swift Swim","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Surf","Giga Drain","Ice Beam","Leech Seed"],"from":"v1"},
+    {"name":"Shiftry","num":275,"item":"Miracle Seed","ability":"Chlorophyll","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Giga Drain","Feint Attack","Brick Break","Explosion"],"from":"v1"},
+    {"name":"Gardevoir","num":282,"item":"Leftovers","ability":"Synchronize","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Psychic","Thunderbolt","Ice Punch","Calm Mind"],"from":"v1"},
+    {"name":"Aggron","num":306,"item":"Leftovers","ability":"Rock Head","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Iron Tail","Rock Slide","Earthquake","Double-Edge"],"from":"v1"},
+    {"name":"Medicham","num":308,"item":"Leftovers","ability":"Pure Power","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Brick Break","Psychic","Shadow Ball","Rock Slide"],"from":"v1"},
+    {"name":"Manectric","num":310,"item":"Magnet","ability":"Static","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Thunder","Bite","Quick Attack"],"from":"v1"},
+    {"name":"Camerupt","num":323,"item":"Leftovers","ability":"Magma Armor","nature":"Serious","evs":[252,6,0,252,0,0],"moves":["Earthquake","Flamethrower","Rock Slide","Eruption"],"from":"v1"},
+    {"name":"Milotic","num":350,"item":"Leftovers","ability":"Marvel Scale","nature":"Bold","evs":[252,0,252,6,0,0],"moves":["Surf","Ice Beam","Dragon Breath","Recover"],"from":"v1"},
+    {"name":"Salamence","num":373,"item":"Leftovers","ability":"Intimidate","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Dragon Claw","Flamethrower","Earthquake","Rock Slide"],"from":"v1"},
+    {"name":"Metagross","num":376,"item":"Leftovers","ability":"Clear Body","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Meteor Mash","Earthquake","Psychic","Rock Slide"],"from":"v1"},
+    {"name":"Lapras","num":131,"item":"Leftovers","ability":"Water Absorb","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Ice Beam","Surf","Thunderbolt","Psychic"],"from":"v2"},
+    {"name":"Tauros","num":128,"item":"Silk Scarf","ability":"Intimidate","nature":"Jolly","evs":[6,252,0,0,0,252],"moves":["Body Slam","Earthquake","Rock Tomb","Iron Tail"],"from":"v2"},
+    {"name":"Nidoking","num":34,"item":"Leftovers","ability":"Poison Point","nature":"Hasty","evs":[6,126,0,126,0,252],"moves":["Earthquake","Sludge Bomb","Ice Beam","Thunderbolt"],"from":"v2"},
+    {"name":"Crobat","num":169,"item":"Leftovers","ability":"Inner Focus","nature":"Jolly","evs":[6,252,0,0,0,252],"moves":["Aerial Ace","Sludge Bomb","Shadow Ball","Double-Edge"],"from":"v2"},
+    {"name":"Skarmory","num":227,"item":"Leftovers","ability":"Keen Eye","nature":"Adamant","evs":[252,252,6,0,0,0],"moves":["Drill Peck","Steel Wing","Double-Edge","Toxic"],"from":"v2"},
+    {"name":"Swellow","num":277,"item":"Leftovers","ability":"Guts","nature":"Jolly","evs":[6,252,0,0,0,252],"moves":["Double-Edge","Aerial Ace","Steel Wing","Quick Attack"],"from":"v2"},
+    {"name":"Absol","num":359,"item":"Leftovers","ability":"Pressure","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Shadow Ball","Body Slam","Bite"],"from":"v2"},
+    {"name":"Typhlosion","num":157,"item":"Leftovers","ability":"Blaze","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Overheat","Thunder Punch","Quick Attack"],"from":"v2"},
+    {"name":"Feraligatr","num":160,"item":"Leftovers","ability":"Torrent","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Earthquake","Rock Slide","Hydro Pump"],"from":"v2"},
+    {"name":"Ampharos","num":181,"item":"Leftovers","ability":"Static","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Thunderbolt","Fire Punch","Iron Tail","Thunder Wave"],"from":"v2"},
+    {"name":"Raichu","num":26,"item":"Leftovers","ability":"Static","nature":"Timid","evs":[0,6,0,252,0,252],"moves":["Thunderbolt","Brick Break","Iron Tail","Quick Attack"],"from":"v2"},
+    {"name":"Ursaring","num":217,"item":"Leftovers","ability":"Guts","nature":"Adamant","evs":[252,252,0,0,0,6],"moves":["Swords Dance","Double-Edge","Brick Break","Earthquake"],"from":"v2"},
+    {"name":"Venusaur","num":3,"item":"Miracle Seed","ability":"Overgrow","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Sludge Bomb","Earthquake","Razor Leaf"],"from":"red"},
+    {"name":"Charizard","num":6,"item":"Charcoal","ability":"Blaze","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Dragon Claw","Earthquake","Aerial Ace"],"from":"red"},
+    {"name":"Blastoise","num":9,"item":"Mystic Water","ability":"Torrent","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Earthquake","Brick Break"],"from":"red"},
+    {"name":"Meganium","num":154,"item":"Leftovers","ability":"Overgrow","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Swords Dance","Earthquake","Body Slam","Giga Drain"],"from":"new"},
+    {"name":"Vaporeon","num":134,"item":"Leftovers","ability":"Water Absorb","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Shadow Ball","Hydro Pump"],"from":"new"},
+    {"name":"Aerodactyl","num":142,"item":"Hard Stone","ability":"Rock Head","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Rock Slide","Wing Attack","Earthquake","Double-Edge"],"from":"lance"},
+    {"name":"Snorlax","num":143,"item":"Leftovers","ability":"Immunity","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Body Slam","Earthquake","Shadow Ball","Rock Slide"],"from":"red"},
+    {"name":"Dragonite","num":149,"item":"Dragon Fang","ability":"Inner Focus","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Fire Blast","Outrage","Thunderbolt","Ice Beam"],"from":"lance"},
+    {"name":"Espeon","num":196,"item":"Leftovers","ability":"Synchronize","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Psychic","Shadow Ball","Bite","Quick Attack"],"from":"red"},
+    {"name":"Blissey","num":242,"item":"Leftovers","ability":"Natural Cure","nature":"Bold","evs":[252,0,252,6,0,0],"moves":["Ice Beam","Thunderbolt","Flamethrower","Soft-Boiled"],"from":"new"},
+    {"name":"Slaking","num":289,"item":"Leftovers","ability":"Truant","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Double-Edge","Earthquake","Shadow Ball","Hyper Beam"],"from":"new"},
+    {"name":"Pidgeot","num":18,"item":"Sharp Beak","ability":"Keen Eye","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Aerial Ace","Return","Quick Attack","Feather Dance"],"from":"g1"},
+    {"name":"Exeggutor","num":103,"item":"Leftovers","ability":"Chlorophyll","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Egg Bomb","Sleep Powder","Psychic"],"from":"g1"},
+    {"name":"Sandslash","num":28,"item":"Leftovers","ability":"Sand Veil","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Swords Dance","Earthquake","Rock Slide","Body Slam"],"from":"g1"},
+    {"name":"Nidoqueen","num":31,"item":"Leftovers","ability":"Poison Point","nature":"Serious","evs":[252,128,0,128,0,0],"moves":["Earthquake","Sludge Bomb","Ice Beam","Thunderbolt"],"from":"g1"},
+    {"name":"Clefable","num":36,"item":"Leftovers","ability":"Cute Charm","nature":"Serious","evs":[252,128,0,128,0,0],"moves":["Body Slam","Ice Beam","Thunderbolt","Flamethrower"],"from":"g1"},
+    {"name":"Ninetales","num":38,"item":"Charcoal","ability":"Flash Fire","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Overheat","Iron Tail","Will-O-Wisp"],"from":"g1"},
+    {"name":"Vileplume","num":45,"item":"Miracle Seed","ability":"Chlorophyll","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Sludge Bomb","Sleep Powder","Moonlight"],"from":"g1"},
+    {"name":"Venomoth","num":49,"item":"Leftovers","ability":"Shield Dust","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Signal Beam","Sludge Bomb","Psychic","Sleep Powder"],"from":"g1"},
+    {"name":"Golduck","num":55,"item":"Mystic Water","ability":"Cloud Nine","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Surf","Ice Beam","Psychic","Hydro Pump"],"from":"g1"},
+    {"name":"Primeape","num":57,"item":"Leftovers","ability":"Vital Spirit","nature":"Jolly","evs":[6,252,0,0,0,252],"moves":["Cross Chop","Rock Slide","Earthquake","Bulk Up"],"from":"g1"},
+    {"name":"Poliwrath","num":62,"item":"Leftovers","ability":"Water Absorb","nature":"Serious","evs":[252,128,0,128,0,0],"moves":["Surf","Brick Break","Ice Beam","Earthquake"],"from":"g1"},
+    {"name":"Victreebel","num":71,"item":"Leftovers","ability":"Chlorophyll","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Sludge Bomb","Giga Drain","Sleep Powder"],"from":"g1"},
+    {"name":"Tentacruel","num":73,"item":"Leftovers","ability":"Clear Body","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Surf","Ice Beam","Sludge Bomb","Giga Drain"],"from":"g1"},
+    {"name":"Golem","num":76,"item":"Leftovers","ability":"Rock Head","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Earthquake","Rock Slide","Double-Edge","Explosion"],"from":"g1"},
+    {"name":"Rapidash","num":78,"item":"Charcoal","ability":"Flash Fire","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Flamethrower","Double-Edge","Iron Tail","Quick Attack"],"from":"g1"},
+    {"name":"Magneton","num":82,"item":"Magnet","ability":"Magnet Pull","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Thunder","Tri Attack","Thunder Wave"],"from":"g1"},
+    {"name":"Dodrio","num":85,"item":"Sharp Beak","ability":"Early Bird","nature":"Jolly","evs":[6,252,0,0,0,252],"moves":["Drill Peck","Double-Edge","Steel Wing","Quick Attack"],"from":"g1"},
+    {"name":"Dewgong","num":87,"item":"Chesto Berry","ability":"Thick Fat","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Body Slam","Rest"],"from":"g1"},
+    {"name":"Muk","num":89,"item":"Leftovers","ability":"Sticky Hold","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Sludge Bomb","Brick Break","Fire Punch","Explosion"],"from":"g1"},
+    {"name":"Cloyster","num":91,"item":"Leftovers","ability":"Shell Armor","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Spikes","Explosion"],"from":"g1"},
+    {"name":"Hypno","num":97,"item":"Leftovers","ability":"Insomnia","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Psychic","Thunder Punch","Ice Punch","Hypnosis"],"from":"g1"},
+    {"name":"Kingler","num":99,"item":"Leftovers","ability":"Hyper Cutter","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Double-Edge","Rock Tomb","Crabhammer"],"from":"g1"},
+    {"name":"Electrode","num":101,"item":"Magnet","ability":"Static","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Thunder","Thunder Wave","Explosion"],"from":"g1"},
+    {"name":"Hitmonlee","num":106,"item":"Leftovers","ability":"Limber","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["High Jump Kick","Rock Slide","Earthquake","Mach Punch"],"from":"g1"},
+    {"name":"Hitmonchan","num":107,"item":"Leftovers","ability":"Keen Eye","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Sky Uppercut","Rock Slide","Earthquake","Mach Punch"],"from":"g1"},
+    {"name":"Weezing","num":110,"item":"Leftovers","ability":"Levitate","nature":"Serious","evs":[252,128,0,128,0,0],"moves":["Sludge Bomb","Flamethrower","Thunderbolt","Explosion"],"from":"g1"},
+    {"name":"Kangaskhan","num":115,"item":"Silk Scarf","ability":"Early Bird","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Body Slam","Earthquake","Shadow Ball","Rock Slide"],"from":"g1"},
+    {"name":"Seaking","num":119,"item":"Leftovers","ability":"Swift Swim","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Megahorn","Surf","Ice Beam","Double-Edge"],"from":"g1"},
+    {"name":"Mr. Mime","num":122,"item":"Twisted Spoon","ability":"Soundproof","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Psychic","Thunderbolt","Ice Punch","Calm Mind"],"from":"g1"},
+    {"name":"Jynx","num":124,"item":"Never-Melt Ice","ability":"Oblivious","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Ice Beam","Psychic","Lovely Kiss","Calm Mind"],"from":"g1"},
+    {"name":"Electabuzz","num":125,"item":"Magnet","ability":"Static","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Ice Punch","Fire Punch","Cross Chop"],"from":"g1"},
+    {"name":"Magmar","num":126,"item":"Charcoal","ability":"Flame Body","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Fire Blast","Thunder Punch","Cross Chop"],"from":"g1"},
+    {"name":"Pinsir","num":127,"item":"Leftovers","ability":"Hyper Cutter","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Megahorn","Earthquake","Rock Slide"],"from":"g1"},
+    {"name":"Flareon","num":136,"item":"Charcoal","ability":"Flash Fire","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Flamethrower","Double-Edge","Shadow Ball","Quick Attack"],"from":"g1"},
+    {"name":"Omastar","num":139,"item":"Mystic Water","ability":"Swift Swim","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Surf","Ice Beam","Ancient Power","Hydro Pump"],"from":"g1"},
+    {"name":"Kabutops","num":141,"item":"Leftovers","ability":"Battle Armor","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Swords Dance","Rock Slide","Brick Break","Surf"],"from":"g1"}
+  ],
+  alts: {"Gengar":{"name":"Gengar","num":94,"item":"Leftovers","ability":"Levitate","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Shadow Ball","Thunderbolt","Giga Drain","Destiny Bond"]},"Gyarados":{"name":"Gyarados","num":130,"item":"Leftovers","ability":"Intimidate","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Dragon Dance","Earthquake","Double-Edge","Hydro Pump"]},"Metagross":{"name":"Metagross","num":376,"item":"Leftovers","ability":"Clear Body","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Meteor Mash","Psychic","Earthquake","Explosion"]},"Tyranitar":{"name":"Tyranitar","num":248,"item":"Leftovers","ability":"Sand Stream","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Crunch","Fire Blast","Ice Beam","Thunderbolt"]},"Ludicolo":{"name":"Ludicolo","num":272,"item":"Leftovers","ability":"Swift Swim","nature":"Modest","evs":[6,0,0,252,0,252],"moves":["Rain Dance","Surf","Giga Drain","Ice Beam"]},"Dragonite":{"name":"Dragonite","num":149,"item":"Leftovers","ability":"Inner Focus","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Thunder","Ice Beam","Dragon Claw","Thunder Wave"]}},
+  steven: {
+    tuned: [
+      {"name":"Skarmory","num":227,"item":"Leftovers","ability":"Keen Eye","nature":"Adamant","evs":[252,252,6,0,0,0],"moves":["Drill Peck","Steel Wing","Double-Edge","Toxic"]},
+      {"name":"Claydol","num":344,"item":"Leftovers","ability":"Levitate","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Earthquake","Psychic","Ice Beam","Shadow Ball"]},
+      {"name":"Cradily","num":346,"item":"Leftovers","ability":"Suction Cups","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Rock Slide","Giga Drain","Earthquake","Sludge Bomb"]},
+      {"name":"Armaldo","num":348,"item":"Leftovers","ability":"Battle Armor","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Rock Slide","Earthquake","Aerial Ace","Double-Edge"]},
+      {"name":"Aggron","num":306,"item":"Leftovers","ability":"Rock Head","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Iron Tail","Rock Slide","Earthquake","Double-Edge"]},
+      {"name":"Metagross","num":376,"item":"Leftovers","ability":"Clear Body","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Meteor Mash","Earthquake","Psychic","Rock Slide"]}
+    ],
+    emerald: [
+      {"name":"Skarmory","num":227,"item":"Leftovers","ability":"Keen Eye","nature":"Serious","evs":[252,252,6,0,0,0],"moves":["Toxic","Aerial Ace","Spikes","Steel Wing"]},
+      {"name":"Claydol","num":344,"item":"Leftovers","ability":"Levitate","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Reflect","Light Screen","Ancient Power","Earthquake"]},
+      {"name":"Cradily","num":346,"item":"Leftovers","ability":"Suction Cups","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Ancient Power","Ingrain","Confuse Ray"]},
+      {"name":"Armaldo","num":348,"item":"Leftovers","ability":"Battle Armor","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Water Pulse","Ancient Power","Aerial Ace","Slash"]},
+      {"name":"Aggron","num":306,"item":"Leftovers","ability":"Rock Head","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Thunder","Earthquake","Solar Beam","Dragon Claw"]},
+      {"name":"Metagross","num":376,"item":"Sitrus Berry","ability":"Clear Body","nature":"Serious","evs":[6,252,0,0,0,252],"moves":["Earthquake","Psychic","Meteor Mash","Shadow Ball"]}
+    ],
+    hard: [
+      {"name":"Skarmory","num":227,"item":"Choice Band","ability":"Keen Eye","nature":"Adamant","evs":[252,252,6,0,0,0],"moves":["Drill Peck","Steel Wing","Double-Edge","Aerial Ace"]},
+      {"name":"Claydol","num":344,"item":"Choice Band","ability":"Levitate","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Earthquake","Psychic","Ice Beam","Shadow Ball"]},
+      {"name":"Cradily","num":346,"item":"Leftovers","ability":"Suction Cups","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Rock Slide","Giga Drain","Earthquake","Sludge Bomb"]},
+      {"name":"Armaldo","num":348,"item":"Choice Band","ability":"Battle Armor","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Rock Slide","Earthquake","Aerial Ace","Double-Edge"]},
+      {"name":"Aggron","num":306,"item":"Choice Band","ability":"Rock Head","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Iron Tail","Rock Slide","Earthquake","Double-Edge"]},
+      {"name":"Metagross","num":376,"item":"Choice Band","ability":"Clear Body","nature":"Adamant","evs":[6,252,0,0,0,252],"moves":["Meteor Mash","Earthquake","Psychic","Rock Slide"]}
+    ]
+  },
+  red: {
+    tuned: [
+      {"name":"Pikachu","num":25,"item":"Light Ball","ability":"Static","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Iron Tail","Quick Attack","Thunder"]},
+      {"name":"Espeon","num":196,"item":"Leftovers","ability":"Synchronize","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Psychic","Shadow Ball","Bite","Quick Attack"]},
+      {"name":"Snorlax","num":143,"item":"Leftovers","ability":"Immunity","nature":"Serious","evs":[252,252,0,0,6,0],"moves":["Body Slam","Earthquake","Shadow Ball","Rock Slide"]},
+      {"name":"Venusaur","num":3,"item":"Miracle Seed","ability":"Overgrow","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Sludge Bomb","Earthquake","Razor Leaf"]},
+      {"name":"Charizard","num":6,"item":"Charcoal","ability":"Blaze","nature":"Serious","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Dragon Claw","Earthquake","Aerial Ace"]},
+      {"name":"Blastoise","num":9,"item":"Mystic Water","ability":"Torrent","nature":"Serious","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Earthquake","Brick Break"]}
+    ],
+    hard: [
+      {"name":"Pikachu","num":25,"item":"Light Ball","ability":"Static","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Thunderbolt","Iron Tail","Quick Attack","Thunder"]},
+      {"name":"Espeon","num":196,"item":"Twisted Spoon","ability":"Synchronize","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Psychic","Shadow Ball","Bite","Quick Attack"]},
+      {"name":"Snorlax","num":143,"item":"Choice Band","ability":"Immunity","nature":"Adamant","evs":[252,252,0,0,6,0],"moves":["Body Slam","Earthquake","Shadow Ball","Rock Slide"]},
+      {"name":"Venusaur","num":3,"item":"Miracle Seed","ability":"Overgrow","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Giga Drain","Sludge Bomb","Earthquake","Razor Leaf"]},
+      {"name":"Charizard","num":6,"item":"Charcoal","ability":"Blaze","nature":"Timid","evs":[6,0,0,252,0,252],"moves":["Flamethrower","Dragon Claw","Earthquake","Aerial Ace"]},
+      {"name":"Blastoise","num":9,"item":"Mystic Water","ability":"Torrent","nature":"Modest","evs":[252,0,0,252,6,0],"moves":["Surf","Ice Beam","Earthquake","Brick Break"]}
+    ]
+  }
+};
+for (const k of ['steven', 'red']) DATA[k].tough = DATA[k].tuned; // same sets, smarter play
+DATA.red.classic = DATA.red.tuned;
+const E = window.Engine, $ = (id) => document.getElementById(id);
+const LAUNCH = '2026-12-29';
+const TC = {Normal:'#8b8a72',Fire:'#dd5f2c',Water:'#3a78cf',Electric:'#b98d00',Grass:'#3f8f3a',Ice:'#3a96a0',Fighting:'#a8332c',Poison:'#8a3f91',Ground:'#a17a2c',Flying:'#6f7fc9',Psychic:'#cf4672',Bug:'#74821a',Rock:'#8a7432',Ghost:'#5b4a86',Dragon:'#5a3fd0',Dark:'#51413a',Steel:'#6b7c8c','???':'#58706c'};
+const STAT = {atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed',accuracy:'accuracy',evasion:'evasiveness'};
+const LEVEL = {emerald: 'Emerald', classic: 'Classic', tuned: 'Standard', tough: 'Tough', hard: 'Hard'}; // Emerald is retired: kept for old records
+const PLAY = {tuned: 'ko', tough: true, hard: true}; // how he thinks; see Duel in engine.js. Anything else plays Daily Red's logic.
+const CH = {
+  steven: {name: 'Steven', up: 'STEVEN', place: "Steven's Emerald team", open: 'Let me see what your team is made of.', won: 'Remarkable. I had a feeling about you.', lost: 'Polish that team and come find me again.', lead: 'Skarmory',
+    note: {
+      tuned: ["When you KO one of his, he brings in his smartest answer. Once a Pokémon is out, it stays until it faints.", 'Full move coverage with Daily Red style items. Skarmory, Aggron and Metagross use their own Daily Red sets. After a KO he picks whoever wins the matchup, counting your damage and speed as well as his.'],
+      tough: ['Standard, but he can also switch out of a bad matchup mid-fight.', 'The same six sets and smart replacements as Standard. The difference is that he can swap out when he is losing a matchup.'],
+      hard: ['Choice Bands, faster Pokémon, and he switches out of bad matchups. He still never sees your choice first.', 'Choice Band on five of six, which boosts Attack by half but locks in one move until he switches. Armaldo and Aggron trade bulk for speed.']}},
+  red: {name: 'Red', up: 'RED', place: "Red's Mt. Silver team", open: '…', won: '…', lost: '…', lead: 'Pikachu',
+    note: {
+      classic: ['The real Daily Red: same team, same sets, same logic. Replacements are whoever hits hardest.', "Red's exact Daily Red sets and logic."],
+      tuned: ['When you KO one of his, he brings in his smartest answer. Once a Pokémon is out, it stays until it faints.', "Red's exact Daily Red sets. After a KO he picks whoever wins the matchup, counting your damage and speed as well as his."],
+      tough: ['Standard, but he can also switch out of a bad matchup mid-fight.', "Red's exact Daily Red sets with smart replacements. The difference from Standard is that he can swap out when he is losing a matchup."],
+      hard: ['Better natures, a Choice Band Snorlax, and he switches out of bad matchups. He still never sees your choice first.', "Red's Daily Red moves with natures that suit them, a Choice Band on Snorlax and a Twisted Spoon on Espeon."]}},
+};
+const FROM = {red:"Copied from Red's team",lance:"Copied from Lance's team",new:'New set in the same style',g1:'Added from Gen 1'};
+
+// ---------- small helpers ----------
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('steven_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('steven_' + k) : localStorage.setItem('steven_' + k, JSON.stringify(v)); } catch {} },
+};
+const pad = (n) => String(n).padStart(2, '0');
+const day = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayNum = (s) => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const puzzle = (s) => Math.max(1, dayNum(s) - dayNum(LAUNCH) + 1);
+const cache = {}, info = (p) => cache[p.name + p.nature + p.evs] ??= E.speciesInfo(p);
+const mi = {}, move = (n) => mi[n] ??= E.moveInfo(n);
+const type = (t) => `<span class="type" style="--t:${TC[t]}">${t}</span>`;
+const cap = (s) => s.toUpperCase();
+// PokeAPI's sprites, from a delivery network first. GitHub's own host limits how many it will serve, so it is only the backup.
+const PATH = '/sprites/pokemon/versions/generation-iii/firered-leafgreen/';
+const HOSTS = ['https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master' + PATH, 'https://raw.githubusercontent.com/PokeAPI/sprites/master' + PATH];
+// Sprites load from PokeAPI; where the page may not load them, a type medallion stands in.
+const failed = new Map(); let blocked = false; // sprite -> when it last failed; tried again after 20 seconds
+const ICON = {
+  Normal: '<circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="4"/>', Fire: '<path d="M13 1c1 5 7 7 7 14a8 8 0 0 1-16 0c0-4 2-6 4-9 1 2 1 3 2 4 2-3 3-5 3-9z"/>',
+  Water: '<path d="M12 1c4 6 7 9 7 14a7 7 0 0 1-14 0c0-5 3-8 7-14z"/>', Electric: '<path d="M14 1L4 14h6l-1 9 11-14h-7z"/>',
+  Grass: '<path d="M21 3C9 2 2 9 5 19l-2 3 2 1 2-3c10 2 15-6 14-17zM8 17c2-5 5-8 9-10-3 3-6 6-7 11z" fill-rule="evenodd"/>', Ice: '<path d="M12 1v22M2.500 6.500l19 11M21.500 6.500l-19 11" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  Fighting: '<path d="M12 1l3 6 7-2-3 7 4 5-7 1-4 5-4-5-7-1 4-5-3-7 7 2z"/>', Poison: '<circle cx="9" cy="14" r="7"/><circle cx="18" cy="7" r="4"/><circle cx="19" cy="18" r="2.500"/>',
+  Ground: '<path d="M1 20l7-13 5 8 3-5 7 10z"/>', Flying: '<path d="M2 9h12a3 3 0 1 0-3-3M2 14h17a3 3 0 1 1-3 3M2 19h8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  Psychic: '<path d="M1 12c6-9 16-9 22 0-6 9-16 9-22 0zm11-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill-rule="evenodd"/><circle cx="12" cy="12" r="2.500"/>', Bug: '<ellipse cx="12" cy="14" rx="5.500" ry="8"/><path d="M9 6L6 1M15 6l3-5M6 11L1 9M18 11l5-2M6 17l-5 3M18 17l5 3" stroke="#fff" stroke-width="2.200"/>',
+  Rock: '<path d="M7 3h9l6 8-4 10H6L1 13zM9 7l-3 6 4 3 5-5z" fill-rule="evenodd"/>', Ghost: '<path d="M4 22V11a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 9a1.700 2.500 0 1 0 .1 0zM15 9a1.700 2.500 0 1 0 .1 0z" fill-rule="evenodd"/>',
+  Dragon: '<path d="M6 1c0 8-1 14-4 21 6-4 8-12 8-19zM13 2c1 8 0 14-3 21 6-5 8-13 7-19zM20 4c0 7-1 12-3 18 5-5 7-11 6-16z"/>', Dark: '<path d="M16 2a11 11 0 1 0 6 15A9.500 9.500 0 0 1 16 2z"/>',
+  Steel: '<path d="M12 1l9.500 5.500v11L12 23l-9.500-5.500v-11zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/>'};
+const token = (p) => { const t = info(p).types; return `<span class="tok ${t[1] ? 'two' : ''}" role="img" aria-label="${p.name}" style="--a:${TC[t[0]]};--b:${TC[t[1] || t[0]]}">${t.map((x) => `<svg viewBox="0 0 24 24" fill="#fff">${ICON[x]}</svg>`).join('')}</span>`; };
+const art = (p, back) => { const f = (back ? 'back/' : '') + p.num + '.png'; return blocked || Date.now() - (failed.get(f) || 0) < 20000 ? token(p) : `<img src="${HOSTS[0] + f}" alt="${p.name}" data-mon="${p.name}" data-f="${f}">`; };
+const byName = Object.fromEntries([...DATA.steven.emerald, ...DATA.red.tuned, ...DATA.pool].map((p) => [p.name, p]));
+document.addEventListener('error', (e) => { // first host, backup, first host once more, then the type badge
+  const i = e.target, n = i.dataset?.mon; if (!n) return;
+  const tries = i.dataset.n = +(i.dataset.n || 0) + 1, f = i.dataset.f;
+  if (!blocked && tries === 1) i.src = HOSTS[1] + f;
+  else if (!blocked && tries === 2) setTimeout(() => { i.src = HOSTS[0] + f + '?again'; }, 1200);
+  else { failed.set(f, Date.now()); i.outerHTML = token(byName[n]); }
+}, true);
+document.addEventListener('securitypolicyviolation', (e) => { // Claude pages allow no outside images: go straight to badges
+  if (blocked || !/^img-src/.test(e.effectiveDirective) || !HOSTS.some((h) => e.blockedURI.startsWith(new URL(h).origin))) return;
+  blocked = true; document.querySelectorAll('img[data-mon]').forEach((i) => { i.outerHTML = token(byName[i.dataset.mon]); });
+});
+
+// ---------- state ----------
+let today = day(), off = new Set(store.get('pool_off', [])), foeKey = store.get('foe', 'tuned'), fast = store.get('fast', 0);
+let source = 'daily', team = [], lead = 0, battle = null, last = null, armed = false;
+let champ = store.get('champ', 'steven'); if (!CH[champ]) champ = 'steven';
+if (!LEVEL[foeKey]) foeKey = 'tuned';
+const level = () => CH[champ].note[foeKey] ? foeKey : 'tuned'; // Classic is Red only
+const foeTeam = () => DATA[champ][level()];
+const C = () => CH[battle ? battle.meta.champ : champ]; // whoever is on screen
+const dailyId = (c, d) => (c === 'red' ? 'd-red-' : 'd-') + d, saveKey = (m) => m.daily ? (m.champ === 'red' ? 'save_daily_red' : 'save_daily') : 'save_free';
+// The record is a list of finished battles: {id, k: kind, f: difficulty, d: date, t: time, w: won, n: turns, m: team, a: still standing}.
+// Totals are always counted from it, so two devices can be merged by id.
+let games = store.get('games', []);
+{ // Bring over totals saved before battles were listed one by one.
+  const old = store.get('stats', null);
+  if (old) {
+    const tag = Math.random().toString(36).slice(2, 7), add = (id, k, w, d) => { if (!games.some((g) => g.id === id)) games.push({id, k, w, d, t: 0}); };
+    if (old.lastDate && old.played) add('d-' + old.lastDate, 'daily', old.lastWon ? 1 : 0, old.lastDate);
+    for (let i = 0; i < old.freeWins; i++) add(`old-${tag}-w${i}`, 'free', 1, old.lastDate || today);
+    for (let i = 0; i < old.freeLosses; i++) add(`old-${tag}-l${i}`, 'free', 0, old.lastDate || today);
+    store.set('games', games); store.set('stats', null); store.set('today', null);
+  }
+}
+const count = (l) => { const w = l.filter((g) => g.w).length; return [w, l.length - w]; };
+const pct = ([w, l]) => w + l ? Math.round(w / (w + l) * 100) + '%' : '';
+function streaks(who) {
+  let win = 0, days = 0, best = 0, prev = null;
+  for (const g of games.filter((g) => g.k === 'daily' && (g.c || 'steven') === who).sort((a, b) => a.d < b.d ? -1 : 1)) {
+    const next = prev !== null && dayNum(g.d) - prev === 1;
+    days = next ? days + 1 : 1; win = g.w ? (next ? win + 1 : 1) : 0; best = Math.max(best, win); prev = dayNum(g.d);
+  }
+  const alive = prev !== null && dayNum(today) - prev <= 1; // a missed day ends both
+  return {win: alive ? win : 0, days: alive ? days : 0, best};
+}
+// In Claude the record is also kept in the viewer's private storage, so it follows them between devices.
+let cloud = null, cloudOn = false;
+async function connect() {
+  try {
+    const use = window.claude?.use; if (!use) return;
+    const [db, user] = await Promise.all([use('db'), use('user')]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    cloud = db.collection('data/users/' + id);
+    const snap = await cloud.get(); if (snap.metadata?.fromCache) return;
+    const there = new Map(snap.docs.map((x) => [x.id, x.data()]));
+    const here = games.filter((g) => !there.has(g.id));
+    merge([...there].map(([id, g]) => ({...g, id})), true);
+    cloudOn = true; if (!battle && !$('home').hidden) home();
+    for (const g of here) await push(g);
+  } catch { cloudOn = false; }
+}
+async function push(g) { if (!cloud) return; try { const {id, ...rest} = g; await cloud.doc(id).set(rest); } catch { cloudOn = false; if (!$('home').hidden) scoreboard(); } }
+const okGame = (g) => g && typeof g.id === 'string' && /^[\w-]{1,80}$/.test(g.id) && /^\d{4}-\d\d-\d\d$/.test(g.d) && ['daily', 'practice', 'random', 'free'].includes(g.k) && (!g.c || !!CH[g.c]);
+function merge(list, theirs) { // theirs: on a clash, the incoming copy wins
+  const map = new Map(games.map((g) => [g.id, g])); let n = 0;
+  for (const g of list) if (okGame(g)) { if (!map.has(g.id)) n++; if (theirs || !map.has(g.id)) map.set(g.id, g); }
+  games = [...map.values()]; store.set('games', games); return n;
+}
+const doneToday = () => games.find((g) => g.id === dailyId(champ, today)) || null;
+const savedDaily = () => { const b = store.get(saveKey({daily: true, champ}), null); return b && b.date === today && !doneToday() ? b : null; };
+const random = () => Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('');
+// Steven's Dec 29 six was dealt before the Gen 1 Pokemon joined, so that day keeps the older list.
+const dailyTeam = () => champ === 'steven' && today < '2026-12-30' ? E.drawTeam(DATA.pool.filter((p) => p.from !== 'g1'), DATA.alts, `${today}:team:steven:v1`)
+  : E.drawTeam(DATA.pool, DATA.alts, `${today}:team:${champ}:v2`);
+function useDaily() { source = 'daily'; const s = savedDaily(); team = s ? s.team : dailyTeam(); lead = s ? s.lead : 0; }
+function useRandom() {
+  const pool = DATA.pool.filter((p) => !off.has(p.name));
+  source = 'random'; team = E.drawTeam(pool, DATA.alts, 'random:' + random()); lead = 0;
+}
+
+// ---------- scenes ----------
+const CAVE = `<svg class="bg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="960" height="540" fill="#15505a"/><path d="M0 0h960v300H0z" fill="#0f3e48"/>
+<path d="M330 0h290l40 330H290z" fill="#1c6a73"/><path d="M392 0h170l26 330H366z" fill="#2b8a92"/>
+<path d="M424 0h106l16 330H408z" fill="#8fd6d3"/>
+<g stroke="#e9fbf6" stroke-width="5" stroke-dasharray="34 26" class="fall"><path d="M440 0v330"/><path d="M468 -20v350"/><path d="M497 -8v338"/><path d="M518 -30v360"/></g>
+<path d="M0 0h350l-22 60-30 8-14 74-34-52-28 96-38-104-30 40-28-46-40 128-34-90-28 30L0 190z" fill="#0a2a32"/>
+<path d="M960 0H604l24 70 32-10 18 98 34-70 30 42 32-78 34 118 36-96 28 60 34-40 54 116z" fill="#0a2a32"/>
+<path d="M0 330q240-34 480-6t480-4v220H0z" fill="#1b6a72"/><path d="M340 322h280l70 60H270z" fill="#59b3b3" opacity=".55"/>
+<g stroke="#a9e4de" stroke-width="4" stroke-linecap="round" opacity=".6"><path d="M300 372h90M520 384h120M410 408h70M60 398h70M842 356h70"/></g>
+<path d="M0 430q190-46 420-10t540 30v90H0z" fill="#3a4a48"/><path d="M0 470q240-40 480-6t480 14v62H0z" fill="#2b3938"/>
+<ellipse cx="715" cy="232" rx="165" ry="30" fill="#2b3938"/><ellipse cx="715" cy="225" rx="165" ry="28" fill="#6d7f78"/><ellipse cx="715" cy="221" rx="138" ry="20" fill="#879a90"/>
+<ellipse cx="245" cy="520" rx="205" ry="38" fill="#6d7f78"/><ellipse cx="245" cy="514" rx="172" ry="28" fill="#879a90"/>
+<g fill="#ff6a3d"><path d="M96 352l12-24 14 22-10 16z"/><path d="M868 322l9-18 11 17-8 12z"/><path d="M128 360l7-13 8 12-6 9z" fill="#ffb08f"/></g></svg>`;
+const PEAK = `<svg class="bg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<rect width="960" height="540" fill="#4a3550"/><path d="M0 170h960v200H0z" fill="#8a4c5c"/><path d="M0 250h960v120H0z" fill="#d9775f"/><circle cx="300" cy="262" r="58" fill="#ffd9a0"/>
+<path d="M0 350l120-92 90 60 110-110 130 142z" fill="#6b4058"/><path d="M360 380L640 40l110 128 60-46 150 170v120z" fill="#3b2b43"/><path d="M640 40l-92 112 44-16 30 40 34-34 36 30 58-4z" fill="#f4ecee"/><path d="M810 122l-46 40 34-4 24 26 40-14z" fill="#e3d5dc"/>
+<path d="M0 352q210-44 470-8t490-22v218H0z" fill="#b9a6b8"/><path d="M0 418q220-50 460-10t500 10v122H0z" fill="#e6dbe3"/><path d="M0 482q240-34 500-4t460 0v62H0z" fill="#cbbccb"/>
+<ellipse cx="715" cy="234" rx="165" ry="30" fill="#8d7a90"/><ellipse cx="715" cy="224" rx="165" ry="28" fill="#efe6ec"/><ellipse cx="245" cy="521" rx="205" ry="38" fill="#a08da2"/><ellipse cx="245" cy="512" rx="205" ry="34" fill="#fbf5f8"/>
+<g stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 60" class="fall" opacity=".85"><path d="M70-20l-60 580M210-50l-60 600M350-10l-60 580M480-40l-60 600M600-20l-60 580M740-60l-60 620M860-30l-60 590M960-50l-60 600"/></g></svg>`;
+const hpBar = (m) => { const r = m.hp / m.max; return `<div class="hp"><i class="${r <= .2 ? 'low' : r <= .5 ? 'mid' : ''}" style="width:${r * 100}%"></i></div>`; };
+const boosts = (m) => Object.entries(m.boosts || {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join(' ');
+const pips = (side, on) => `<span class="pips">${side.map((m, i) => `<i class="${m.hp <= 0 ? 'ko' : i === on ? 'on' : ''}"></i>`).join('')}</span>`;
+const hud = (who, m, side, on) => `<div class="row"><span class="nm">${who === 'foe' ? C().up + '\'s ' : ''}${m.name}</span><span>${m.status ? `<span class="st">${cap(m.status)}</span>` : 'Lv100'}</span></div>${hpBar(m)}<div class="row">${pips(side, on)}<span>${who === 'me' ? `${m.hp}/${m.max}` : ''}</span></div>${boosts(m) ? `<div class="bo">${boosts(m)}</div>` : ''}`;
+const fresh = (p) => ({name: p.name, hp: info(p).stats[0], max: info(p).stats[0], status: '', boosts: {}});
+function drawScene(el, v, sets, foes) {
+  const c = C().up; if (el.dataset.c !== c) el.innerHTML = '';
+  if (!el.firstChild) el.dataset.c = c, el.innerHTML = (c === 'RED' ? PEAK : CAVE) + '<div class="mon foe"></div><div class="mon me"></div><div class="box foe px"></div><div class="box me px"></div>';
+  const put = (sel, html, key) => { const n = el.querySelector(sel); if (n.dataset.k !== key) { n.dataset.k = key; n.innerHTML = html; } };
+  const a = v.mine[v.me], b = v.theirs[v.them];
+  put('.mon.me', art(sets[v.me], true), a.name); put('.mon.foe', art(foes[v.them]), b.name);
+  el.querySelector('.mon.me').classList.toggle('out', a.hp <= 0 || !!v.hideMe); el.querySelector('.mon.foe').classList.toggle('out', b.hp <= 0 || !!v.hideFoe);
+  el.querySelector('.box.me').innerHTML = hud('me', a, v.mine, v.me); el.querySelector('.box.foe').innerHTML = hud('foe', b, v.theirs, v.them);
+}
+
+// ---------- planning cards ----------
+const TYPES = Object.keys(TC).filter((t) => t !== '???');
+const SHIELD = {Levitate: 'Ground', 'Water Absorb': 'Water', 'Volt Absorb': 'Electric', 'Flash Fire': 'Fire'};
+function defence(p) { // attacking type -> damage multiplier, abilities included
+  const out = {4: [], 2: [], 0.5: [], 0.25: [], 0: []}, own = info(p).types;
+  for (const t of TYPES) {
+    const x = SHIELD[p.ability] === t || !E.dex.getImmunity(t, own) ? 0 : 2 ** own.reduce((n, o) => n + E.dex.getEffectiveness(t, o), 0);
+    out[x]?.push(t);
+  }
+  return out;
+}
+const DEF = [[4, 'Weak 4×', 'bad'], [2, 'Weak 2×', 'bad'], [0.5, 'Resists ½×', 'ok'], [0.25, 'Resists ¼×', 'ok'], [0, 'Immune 0×', 'ok']];
+// Excel-style three-colour scale, by where the stat ranks among everyone in the pool.
+const LADDER = [0, 1, 2, 3, 4, 5].map((i) => DATA.pool.map((p) => E ? info(p).stats[i] : 0).sort((a, b) => a - b));
+const RAMP = [[248, 105, 107], [255, 235, 132], [99, 190, 123]];
+function shade(i, v) {
+  const l = LADDER[i], below = l.filter((x) => x < v).length, same = l.filter((x) => x === v).length;
+  const q = Math.min(1, Math.max(0, (below + same / 2) / l.length)) * 2, k = q >= 1 ? 1 : 0, f = q - k;
+  return `rgb(${RAMP[k].map((c, n) => Math.round(c + (RAMP[Math.min(2, k + 1)][n] - c) * f)).join(',')})`;
+}
+// ---------- move hover: what it hits, on the other team and by type ----------
+const MULT = {4: '4×', 2: '2×', 1: '1×', 0.5: '½×', 0.25: '¼×', 0: '0×'};
+const hits = (t, p) => SHIELD[p.ability] === t || !E.dex.getImmunity(t, info(p).types) ? 0 : 2 ** info(p).types.reduce((n, o) => n + E.dex.getEffectiveness(t, o), 0);
+const hitsType = (t, o) => E.dex.getImmunity(t, [o]) ? 2 ** E.dex.getEffectiveness(t, o) : 0;
+const rows = (keys, pick, none) => { const h = keys.map((k) => [k, pick(k)]).filter(([, l]) => l.length).map(([k, l]) => `<dt class="${k > 1 ? 'up' : k < 1 ? 'dn' : ''}">${MULT[k]}</dt><dd>${l.join('')}</dd>`).join(''); return h ? `<dl>${h}</dl>` : `<p>${none}</p>`; };
+function tipHtml(name, his) {
+  const m = move(name), others = his ? (battle ? battle.meta.team : team) : battle ? battle.foe.team : foeTeam();
+  const top = `<div class="hd">${name} ${type(m.type)}</div><p class="sub">${m.category}${m.power ? `, power ${m.power}` : ''}${m.accuracy ? `, accuracy ${m.accuracy}` : m.category === 'Status' ? '' : ', never misses'}${m.priority > 0 ? ', goes first' : ''}</p>${m.text ? `<p class="sub">${m.text}</p>` : ''}`;
+  if (m.category === 'Status') return top + '<h4>Status move, so it deals no direct damage.</h4>';
+  const who = rows([4, 2, 1, 0.5, 0.25, 0], (k) => { const l = others.filter((p) => hits(m.type, p) === k); return l.map((p, i) => `<span>${p.name}${k === 0 && SHIELD[p.ability] === m.type ? ` (${p.ability})` : ''}${i < l.length - 1 ? ',' : ''}</span>`); }, '');
+  return `${top}<h4>${his ? 'Against your six' : `Against ${C().name}'s six`}</h4>${who}<h4>By type</h4>${rows([2, 0.5, 0], (k) => TYPES.filter((t) => hitsType(m.type, t) === k).map(type), 'Normal damage to every type.')}${TYPES.some((t) => hitsType(m.type, t) === 2) ? '<p class="sub">4× when both of a Pokémon\'s types are on the 2× line.</p>' : ''}`;
+}
+let tipFor = null, touch = false, byKey = false;
+function hideTip() { if (!tipFor) return; tipFor.classList.remove('open'); tipFor.removeAttribute('aria-describedby'); tipFor = null; $('tip').hidden = true; }
+function showTip(b) {
+  if (tipFor === b) return; hideTip(); tipFor = b; b.classList.add('open'); b.setAttribute('aria-describedby', 'tip');
+  const t = $('tip'); t.innerHTML = tipHtml(b.dataset.m, !!b.dataset.foe); t.hidden = false;
+  placeTip();
+}
+function placeTip() {
+  const t = $('tip'), r = tipFor.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, gap = 8;
+  if (r.bottom < 0 || r.top > innerHeight) return hideTip();
+  const y = r.top - h - gap >= 8 ? r.top - h - gap : r.bottom + gap + h <= innerHeight - 8 ? r.bottom + gap : Math.max(8, innerHeight - h - 8);
+  let x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
+  if (y < r.bottom && y + h > r.top) x = r.right + gap + w <= innerWidth - 12 ? r.right + gap : r.left - gap - w >= 12 ? r.left - gap - w : x; // no room above or below: sit beside it
+  t.style.left = x + 'px'; t.style.top = y + 'px';
+}
+function card(p, corner, on, his) {
+  const x = info(p), d = defence(p), sh = SHIELD[p.ability];
+  return `<div class="card ${on ? 'on' : ''}"><div class="top"><div class="pic" style="--s:76px">${art(p)}</div><div><h3>${p.name}</h3>${x.types.map(type).join(' ')}</div>${corner}</div>
+<div class="stats">${['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((n, i) => `<div style="--c:${shade(i, x.stats[i])}"><span>${n}</span><b>${x.stats[i]}</b></div>`).join('')}</div>
+<dl class="def">${DEF.filter(([k]) => d[k].length).map(([k, n, c]) => `<dt class="${c}">${n}</dt><dd>${d[k].map(type).join('')}</dd>`).join('')}</dl>
+<div class="kit"><b>${p.item}</b> · <b>${p.ability}</b> · ${p.nature}${sh ? `<small>${p.ability} is why ${sh} does nothing.</small>` : `<small>${E.abilityText(p.ability)}</small>`}</div>
+<div class="mv4">${p.moves.map((n) => { const m = move(n); return `<button data-act="tip" data-m="${n}" data-foe="${his ? 1 : ''}"><span class="dot" style="--t:${TC[m.type]}"></span>${n}<small>${m.power || (m.category === 'Status' ? '' : 'varies')}</small></button>`; }).join('')}</div></div>`;
+}
+
+// ---------- home ----------
+function paint() { // names and colours for whoever you're facing
+  document.body.dataset.champ = battle ? battle.meta.champ : champ; document.querySelectorAll('.cn').forEach((n) => { n.textContent = C().name; });
+  document.querySelectorAll('[data-act=champ]').forEach((b) => { const y = b.dataset.v === champ; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+}
+function home() {
+  hideTip();
+  const done = doneToday(), saved = savedDaily(), free = store.get('save_free', null), on = DATA.pool.length - off.size;
+  $('no').textContent = `No. ${puzzle(today)}`;
+  paint();
+  $('title').textContent = `Beat ${C().name} with ${source === 'random' ? 'a random' : "today's"} six.`; $('lede').textContent = `Six level 100 Pokémon against ${C().place}. Same Gen 3 simulator as Daily Red. Pick how hard he plays.`;
+  $('go').textContent = source === 'random' ? `Battle ${C().name}` : done ? 'Practice run' : saved ? 'Resume battle' : `Battle ${C().name}`;
+  $('alt').hidden = source === 'daily' && !!done && !free;
+  $('alt').textContent = free ? 'Resume free battle' : source === 'random' ? "Back to today's six" : 'Practice run';
+  $('alt').dataset.act = free ? 'resume' : source === 'random' ? 'daily' : 'practice';
+  $('status').textContent = source === 'random' ? "Random battles don't touch your daily streak. Randomize as often as you like."
+    : done ? `Today's battle: ${done.w ? `you beat ${C().name}` : `${C().name} won`}${done.n ? ` in ${done.n} turns` : ''}. A new six arrives at midnight.`
+    : saved ? `Your ${LEVEL[saved.foeKey]} battle is waiting where you left it.` : 'One official battle a day against each opponent counts toward your streak. Practice runs are unlimited.';
+  $('teamTitle').textContent = source === 'random' ? 'Your random six' : "Today's six";
+  $('teamNote').textContent = source === 'random' ? `Dealt from the ${on} Pokémon you have switched on. Set who leads.` : 'The same six all day. Set who leads.';
+  $('back').hidden = source === 'daily';
+  drawScene($('preview'), {mine: team.map(fresh), theirs: foeTeam().map(fresh), me: lead, them: 0}, team, foeTeam());
+  const locked = source === 'daily' && saved && !done;
+  $('six').innerHTML = team.map((p, i) => card(p, i === lead ? '<span class="first">Goes out first</span>' : `<button class="setb" data-act="lead" data-i="${i}" aria-label="Send ${p.name} out first" ${locked ? 'disabled' : ''}>Set as lead</button>`, i === lead)).join('');
+  $('foeNote').textContent = `${C().note[level()][1]} He always leads with ${C().lead}.`; $('diffNote').textContent = C().note[level()][0];
+  document.querySelectorAll('[data-act=foe]').forEach((b) => { const y = b.dataset.v === level(); b.hidden = !C().note[b.dataset.v]; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  $('foes').innerHTML = foeTeam().map((p) => card(p, '', false, true)).join('');
+  scoreboard();
+  if (!$('mu').hidden) matchups();
+  pool();
+}
+const mine = (p) => ['red', 'lance', 'new'].includes(p.from), site = (p) => p.from[0] === 'v', tot = (f) => DATA.pool.filter(f).length;
+const GROUPS = {site: ["Daily Red's 42", site], mine: ['First 11 added', mine], g1: ['Gen 1, base stat total 450 and up', (p) => p.from === 'g1']};
+const PRESETS = [['all', 'Everyone', () => true], ['mix', "Daily Red's list plus the first 11 added", (p) => p.from !== 'g1'], ['site', "Daily Red's list", site], ['v1', 'Original list', (p) => p.from === 'v1'], ['gen1', 'All of Gen 1', (p) => p.num <= 151]].map(([k, n, f]) => [k, `${n} (${tot(f)})`, f]);
+function pool() {
+  const same = (f) => DATA.pool.every((p) => off.has(p.name) !== f(p));
+  $('presets').innerHTML = PRESETS.map(([k, n, f]) => `<button class="btn2 ${same(f) ? 'on' : ''}" aria-pressed="${same(f)}" data-act="preset" data-v="${k}">${n}</button>`).join('');
+  $('poolNote').textContent = `${DATA.pool.length - off.size} of ${DATA.pool.length} switched on. Random teams need at least six.`;
+  const chips = (l) => `<div class="chips">${l.map((p) => `<button class="chip" id="chip-${p.name}" aria-pressed="${!off.has(p.name)}" data-act="chip" data-v="${p.name}" title="${p.moves.join(', ')} | ${p.item} | ${p.ability}${FROM[p.from] ? ' | ' + FROM[p.from] : ''}"><span class="pic" style="--s:38px">${art(p)}</span>${p.name}</button>`).join('')}</div>`;
+  const has = document.activeElement?.id;
+  const group = (t, f, k) => { const l = DATA.pool.filter(f), n = l.filter((p) => !off.has(p.name)).length; return `<div class="row"><h3>${t} <span class="soft" style="font-size:17px">${n} of ${l.length} on</span></h3><button class="link" id="grp-${k}" data-act="group" data-v="${k}">${n ? 'Turn all off' : 'Turn all on'}</button></div>${chips(l.sort((a, b) => a.num - b.num))}`; };
+  $('pool').innerHTML = Object.entries(GROUPS).map(([k, [t, f]]) => group(t, f, k)).join('');
+  if (/^(chip|grp)-/.test(has)) $(has)?.focus();
+}
+let recView = 'all';
+function scoreboard() {
+  const against = (c) => games.filter((g) => (g.c || 'steven') === c), list = recView === 'all' ? games : against(recView), all = count(list), whole = count(games), vs = count(against(champ));
+  $('tally').hidden = !games.length; $('tally').textContent = `Your record against ${CH[champ].name}: ${vs[0]}–${vs[1]}. Overall: ${whole[0]}–${whole[1]}.`;
+  $('recNote').textContent = (games.length ? 'Every finished battle, wins first.' : 'Finish a battle and it shows up here. Giving up counts as a loss.') + (cloudOn ? ' Saved to your Claude account.' : ' Saved in this browser.');
+  $('recSeg').hidden = !games.length; document.querySelectorAll('[data-act=recView]').forEach((b) => { const y = b.dataset.v === recView; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+  if (!games.length) { $('rec').innerHTML = ''; return; }
+  const row = (n, l) => { const c = count(l); return `<div><span>${n}</span><span class="meter">${l.length ? `<i style="width:${c[0] / l.length * 100}%"></i><u style="width:${c[1] / l.length * 100}%"></u>` : ''}</span><span>${l.length ? `${c[0]}–${c[1]} · ${pct(c)}` : 'None yet'}</span></div>`; };
+  const old = list.filter((g) => !g.f), mons = {};
+  for (const g of list) for (const n of g.m || []) if (byName[n]) (mons[n] ??= []).push(g);
+  const ranked = Object.entries(mons).map(([n, l]) => [n, count(l)]).sort((a, b) => (b[1][0] + 1) / (b[1][0] + b[1][1] + 2) - (a[1][0] + 1) / (a[1][0] + a[1][1] + 2) || a[0].localeCompare(b[0]));
+  const recent = list.filter((g) => g.t && g.f && LEVEL[g.f]).sort((a, b) => b.t - a.t).slice(0, 8);
+  $('rec').innerHTML = `<div class="score"><div><div class="big">${all[0]}–${all[1]}</div><p class="soft" style="margin-top:8px">${list.length ? pct(all) + ' of ' : ''}${list.length} ${list.length === 1 ? 'battle' : 'battles'} won</p>
+${(recView === 'all' ? ['steven', 'red'] : [recView]).map((c) => { const k = streaks(c); return `<div class="streaks"><p>Daily streaks against ${CH[c].name}</p><div><b>${k.win}</b>Wins now</div><div><b>${k.best}</b>Best</div><div><b>${k.days}</b>Days in a row</div></div>`; }).join('')}</div>
+<div>${recView === 'all' ? `<h3>By opponent</h3><div class="wl">${row('Steven', against('steven'))}${row('Red', against('red'))}</div>` : ''}<h3>By difficulty</h3><div class="wl">${['hard', 'tough', 'tuned', 'classic', 'emerald'].filter((f) => f in {hard: 1, tough: 1, tuned: 1} || (f === 'classic' && recView !== 'steven') || list.some((g) => g.f === f)).map((f) => row(LEVEL[f], list.filter((g) => g.f === f))).join('')}${old.length ? row('Earlier', old) : ''}</div>
+<h3>By battle</h3><div class="wl">${row('Daily', list.filter((g) => g.k === 'daily'))}${row('Random', list.filter((g) => g.k === 'random'))}${row('Practice', list.filter((g) => g.k === 'practice'))}</div></div></div>
+${ranked.length ? `<div class="score" style="grid-template-columns:minmax(0,1fr);margin-top:30px"><div><h3>Best to worst on your team</h3><div class="mons">${ranked.slice(0, 12).map(([n, c]) => `<div><span class="pic" style="--s:38px">${art(byName[n])}</span><span>${n}<small>${c[0]}–${c[1]}</small></span></div>`).join('')}</div>${ranked.length > 12 ? `<details class="move" style="margin-top:8px"><summary>Show all ${ranked.length}</summary><div class="mons" style="color:var(--ink)">${ranked.slice(12).map(([n, c]) => `<div><span class="pic" style="--s:38px">${art(byName[n])}</span><span>${n}<small>${c[0]}–${c[1]}</small></span></div>`).join('')}</div></details>` : ''}
+<h3>Latest battles</h3><ul class="recent">${recent.map((g) => `<li><b class="${g.w ? 'win' : 'loss'}">${g.w ? 'Won' : 'Lost'}</b><span>${CH[g.c || 'steven'].name}, ${LEVEL[g.f]}, ${g.k}</span><span class="soft">${new Date(+g.t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}, ${+g.n} ${+g.n === 1 ? 'turn' : 'turns'}</span><span class="six">${(g.m || []).filter((n) => byName[n]).map((n) => `<span class="pic" style="--s:32px" title="${n}">${art(byName[n])}</span>`).join('')}</span></li>`).join('')}</ul></div></div>` : ''}`;
+}
+let muKey = '';
+function matchups() {
+  const k = champ + level() + team.map((p) => p.name + p.moves); if (k === muKey) return; muKey = k;
+  $('mu').innerHTML = muTable(team, foeTeam());
+}
+function muTable(mine, foes) {
+  return `<table><thead><tr><th></th>${foes.map((f) => `<th scope="col">${f.name}</th>`).join('')}</tr></thead><tbody>${mine.map((p) => `<tr><th scope="row">${p.name}</th>${foes.map((f) => { const a = E.matchup(p, f), b = E.matchup(f, p); return `<td class="${a.lo >= 100 ? 'ko' : ''} ${b.lo >= 100 ? 'die' : ''}"><b>${Math.round(a.pct)}%</b> ${a.move}<i>takes ${Math.round(b.pct)}% ${b.move}</i></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+// ---------- battle ----------
+const WHY = {psn: 'poison', tox: 'poison', brn: 'its burn', confusion: 'confusion', 'Leech Seed': 'Leech Seed', Recoil: 'recoil', Sandstorm: 'the sandstorm', Hail: 'the hail', Spikes: 'the spikes', 'Rough Skin': 'Rough Skin'};
+const STAT_IN = {par: 'is paralyzed! It may be unable to move', brn: 'was burned', psn: 'was poisoned', tox: 'was badly poisoned', slp: 'fell asleep', frz: 'was frozen solid'};
+const CANT = {par: 'is paralyzed! It can\'t move', slp: 'is fast asleep', frz: 'is frozen solid', flinch: 'flinched', recharge: 'must recharge', 'ability: Truant': 'is loafing around'};
+const SKY = {RainDance: 'Rain is falling', Sandstorm: 'A sandstorm is raging', SunnyDay: 'The sunlight is strong', Hail: 'Hail is falling', none: 'The weather cleared'};
+const clean = (s = '') => s.replace(/^(move|ability|item): /, '');
+// One protocol line -> [message, style, change to the on-screen state, animation]
+function read(line, v, sets) {
+  const [, cmd, a = '', b = '', c = '', d = ''] = line.split('|'), mine = a.startsWith('p1'), nm = a.slice(a.indexOf(':') + 2);
+  const side = mine ? v.mine : v.theirs, idx = side.findIndex((m) => m.name === nm), m = side[idx], up = C().up, who = m && (mine ? nm : `${up}'s ${nm}`);
+  const hp = (s) => { const [h, st] = s.split(' '), [x, y] = h.split('/').map(Number); m.hp = x || 0; if (y) m.max = y; m.status = st && st !== 'fnt' ? st : ''; };
+  const from = clean((line.match(/\[from\] ([^|]+)/) || [])[1]), el = mine ? '.mon.me' : '.mon.foe';
+  switch (cmd) {
+    case 'switch': case 'drag': return [mine ? `Go! ${nm}!` : `${up} sent out ${nm}!`, '', () => { if (mine) { v.me = idx; v.hideMe = 0; } else { v.them = idx; v.hideFoe = 0; } m.boosts = {}; hp(c); }];
+    case 'move': return [`${who} used ${b}!`, '', null, [el, 'act']];
+    case '-damage': { const old = m.hp, x = parseInt(c === '' ? b : b), pc = Math.max(1, Math.round((old - (x || 0)) / m.max * 100)); return [from ? `${who} lost ${pc}% to ${WHY[from] || from}.` : `${who} lost ${pc}% of its HP.`, 'q', () => hp(b), [el, 'hit']]; }
+    case '-heal': return [`${who} restored HP${from === 'drain' ? ' by draining' : from ? ` with ${from}` : ''}.`, 'q', () => hp(b)];
+    case '-sethp': return ['', '', () => hp(b)];
+    case '-supereffective': return ["It's super effective!"];
+    case '-resisted': return ["It's not very effective…"];
+    case '-crit': return ['A critical hit!'];
+    case '-miss': return [`${who}'s attack missed!`];
+    case '-immune': return [`It doesn't affect ${who}…`];
+    case 'faint': return [`${who} fainted!`, 'k', () => { m.hp = 0; m.status = ''; }];
+    case '-status': return [`${who} ${STAT_IN[b] || b}!`, '', () => { m.status = b; }];
+    case '-curestatus': return [m ? `${who} recovered from its status.` : '', '', () => { if (m) m.status = ''; }];
+    case '-boost': case '-unboost': { const n = +c, up = cmd === '-boost'; return [n ? `${who}'s ${STAT[b]} ${n > 1 ? 'sharply ' : ''}${up ? 'rose' : 'fell'}!` : `${who}'s ${STAT[b]} won't go any ${up ? 'higher' : 'lower'}!`, '', () => { m.boosts[b] = (m.boosts[b] || 0) + (up ? n : -n); }]; }
+    case '-clearallboost': return ['All stat changes were removed!', '', () => { [...v.mine, ...v.theirs].forEach((x) => { x.boosts = {}; }); }];
+    case '-clearnegativeboost': case '-restoreboost': return [`${who}'s lowered stats were restored!`, '', () => { for (const k in m.boosts) if (m.boosts[k] < 0) m.boosts[k] = 0; }];
+    case 'cant': return [`${who} ${CANT[b] || `can't use ${c || 'its move'}`}!`];
+    case '-fail': return ['But it failed!'];
+    case '-prepare': return [`${who} is charging ${b}!`];
+    case '-mustrecharge': return ['', ''];
+    case '-ability': return [`${who}'s ${b}!`];
+    case '-start': { const x = clean(b); return [x === 'confusion' ? `${who} became confused!` : x === 'Leech Seed' ? `${who} was seeded!` : x === 'typechange' ? '' : `${who}: ${x} took effect!`]; }
+    case '-end': return [clean(b) === 'confusion' ? `${who} snapped out of confusion!` : `${who}'s ${clean(b)} ended.`];
+    case '-activate': { const x = clean(b); return [x === 'confusion' ? `${who} is confused!` : x === 'trapped' ? `${who} can no longer escape!` : x ? `${who}'s ${x}!` : '']; }
+    case '-enditem': return [`${who} used its ${b}!`];
+    case '-item': return [`${who} has ${b}!`];
+    case '-hitcount': return [`Hit ${b} times!`];
+    case '-ohko': return ["It's a one-hit KO!"];
+    case '-weather': return line.includes('[upkeep]') ? [`${SKY[a] || a}.`, 'q'] : [`${SKY[a] || a}.`];
+    case '-sidestart': return [`${clean(b)} went up on ${a.startsWith('p1') ? 'your' : `${up}'s`} side!`];
+    case '-sideend': return [`${clean(b)} wore off on ${a.startsWith('p1') ? 'your' : `${up}'s`} side.`];
+    case 'turn': return [`Turn ${a}`, 't', () => { v.turn = +a; }];
+    case 'win': return [a === 'Player' ? `You defeated ${up}!` : 'You have no Pokémon left that can fight!', 'k'];
+    case 'tie': return ['The battle ended in a draw. Draws count as a loss.', 'k'];
+  }
+  return null;
+}
+const show = (id) => { hideTip(); for (const x of ['home', 'battle', 'result']) $(x).hidden = x !== id; if (id !== 'battle') window.scrollTo(0, 0); };
+const save = () => battle && store.set(saveKey(battle.meta), {...battle.meta, actions: battle.actions});
+function begin(meta, actions = []) {
+  meta = {champ: 'steven', ...meta}; // older saves have no opponent, and no `play`: they finish under the rules they started with
+  const foe = {name: CH[meta.champ].up, team: DATA[meta.champ][meta.foeKey], smart: meta.play ?? (meta.foeKey === 'tough' || meta.foeKey === 'hard')};
+  let duel;
+  try { duel = new E.Duel({team: meta.team, lead: meta.lead, seed: meta.seed, foe, actions}); }
+  catch (err) { store.set(saveKey(meta), null); home(); $('status').textContent = "That saved battle couldn't be reopened, so it was cleared. Start a new one."; return; }
+  const v = {mine: meta.team.map(fresh), theirs: foe.team.map(fresh), me: meta.lead, them: 0, turn: 1, hideMe: 1, hideFoe: 1};
+  battle = {meta, duel, foe, v, actions: [...actions], busy: false, cursor: 0, menu: 'moves', run: 0};
+  armed = false; $('scene').innerHTML = ''; $('logBody').innerHTML = ''; paint(); reference(); show('battle');
+  $('mode').textContent = meta.daily ? `Daily battle against ${C().name}, No. ${puzzle(meta.date)}` : meta.kind === 'random' ? `Random team against ${C().name}` : `Practice against ${C().name}`;
+  $('mode').textContent += `, ${LEVEL[meta.foeKey]}`;
+  document.querySelectorAll('[data-act=speed]').forEach((b) => b.classList.toggle('on', +b.dataset.v === +fast));
+  log(`${C().up}: ${C().open}`); log(`${C().up} wants to battle!`);
+  $('battle').scrollIntoView({block: 'start'});
+  if (actions.length) { for (const l of [...duel.opening, ...duel.replayed]) { const r = read(l, v); if (r) { r[2]?.(); if (r[0]) log(r[0], r[1]); } } log('Battle resumed.', 'q'); sync(); settle(); }
+  else { save(); sync(false); play(duel.opening); }
+}
+function log(t, k = '') { const n = document.createElement('div'); n.className = k; n.textContent = t; $('logBody').append(n); $('logBody').scrollTop = 1e9; }
+// Full details stay under the arena; only the corner note and border change as the battle moves.
+function reference() {
+  const {meta, foe} = battle, side = (l, his) => l.map((p) => card(p, '<span class="live"></span>', false, his)).join('');
+  $('refMine').innerHTML = side(meta.team, false); $('refFoe').innerHTML = side(foe.team, true); $('refMu').innerHTML = muTable(meta.team, foe.team);
+}
+function mark() {
+  const {v} = battle;
+  for (const [id, l, on, hidden] of [['refMine', v.mine, v.me, v.hideMe], ['refFoe', v.theirs, v.them, v.hideFoe]]) [...$(id).children].forEach((c, i) => {
+    const m = l[i], out = i === on && !hidden && m.hp > 0, text = m.hp <= 0 ? 'Fainted' : `${out ? 'Out now, ' : ''}${Math.max(1, Math.round(m.hp / m.max * 100))}% HP${m.status ? `, ${cap(m.status)}` : ''}`, n = c.querySelector('.live');
+    c.classList.toggle('on', out); c.classList.toggle('ko', m.hp <= 0); if (n.textContent !== text) n.textContent = text;
+  });
+}
+function sync(full = true) {
+  const {v, duel, meta, foe} = battle;
+  if (full) { const s = duel.state(); for (const [a, b] of [[v.mine, s.mine], [v.theirs, s.theirs]]) a.forEach((m, i) => { m.hp = b[i].hp; m.max = b[i].max; m.status = b[i].hp > 0 ? b[i].status : ''; m.boosts = b[i].boosts; }); v.me = s.me; v.them = s.them; v.turn = s.turn; v.hideMe = v.hideFoe = 0; }
+  drawScene($('scene'), v, meta.team, foe.team);
+  mark();
+  $('turn').textContent = `Turn ${v.turn}`;
+  const up = (l) => l.filter((m) => m.hp > 0).length; $('count').textContent = `You ${up(v.mine)}, ${C().name} ${up(v.theirs)}`;
+}
+const wait = (ms) => new Promise((r) => { const b = battle; if (!b) return r(); const t = setTimeout(done, ms); function done() { clearTimeout(t); b.skip = null; r(); } b.skip = done; });
+async function play(lines) {
+  const b = battle; b.busy = true;
+  for (const l of lines) {
+    const r = read(l, b.v); if (!r) continue;
+    const [text, kind, change, anim] = r;
+    if (kind === 't' && b.duel.state().outcome) continue;
+    change?.(); if (text) { log(text, kind); if (kind !== 't') $('panel').innerHTML = `<button class="say px" data-act="skip" aria-label="Next message"></button>`, $('panel').firstChild.textContent = text; }
+    sync(false);
+    if (anim) { const n = $('scene').querySelector(anim[0]); n.classList.remove(anim[1]); void n.offsetWidth; n.classList.add(anim[1]); setTimeout(() => n.classList.remove(anim[1]), 330); }
+    if (text && kind !== 't') await wait(fast ? 230 : 820);
+    if (battle !== b) return; // left the battle
+  }
+  b.busy = false; sync(); settle();
+}
+function settle() {
+  const s = battle.duel.state(); battle.s = s;
+  if (s.outcome) return finish(s.outcome === 'won', s);
+  battle.menu = s.forced ? 'switch' : 'moves'; battle.run = 0; battle.sum = -1; battle.cursor = 0; menu();
+}
+// Like Daily Red's Summary: moves with PP left, item and ability, plus how each move fares against whoever is out.
+function summary(m) {
+  return `<div class="sum"><div class="g">${m.moves.map((q) => { const x = move(q.name); return `<div><span class="dot" style="--t:${TC[x.type]}"></span><span>${q.name}</span><span>PP ${q.pp}/${q.max}</span><small>${x.type}${x.power ? `, ${x.category.toLowerCase()} ${x.power}` : ''}. ${effect(q.name)}</small></div>`; }).join('')}</div><div>Item: ${m.item || 'None'}. Ability: ${m.ability}.</div></div>`;
+}
+function effect(name) {
+  const {s, foe} = battle, m = move(name), t = s.theirs[s.them];
+  if (name === 'Struggle') return 'Hurts you too';
+  if (name === 'Recharge') return 'Resting this turn';
+  if (m.category === 'Status') return 'Status move';
+  if (m.type === 'Ground' && t.ability === 'Levitate') return 'No effect (Levitate)';
+  const x = E.effectiveness(name, t.types);
+  return x === 0 ? 'No effect' : x > 1 ? `Super effective ×${x}` : x < 1 ? `Not very effective ×${x}` : 'Normal damage';
+}
+function menu(refocus) {
+  const {s, menu: which, cursor, run} = battle, me = s.mine[s.me], pn = $('panel');
+  if (which === 'switch') {
+    const open = battle.sum, slot = (m, i) => `<div class="slot ${i === open ? 'open' : ''}"><button class="go" data-act="switch" data-i="${i}" ${s.switches.includes(i) ? '' : 'disabled'}><span class="pic" style="--s:48px">${art(battle.meta.team[i])}</span><span>${m.name}${m.status && m.hp > 0 ? ` <span class="st">${cap(m.status)}</span>` : ''}${hpBar(m)}<small>${m.hp > 0 ? `${m.hp}/${m.max}` : 'Fainted'}${i === s.me && m.hp > 0 ? ', in battle' : ''}</small></span></button><button class="smb" data-act="summary" data-i="${i}" id="sm${i}" aria-expanded="${i === open}" aria-label="${m.name} summary">Summary</button></div>${i === open ? summary(m) : ''}`;
+    pn.innerHTML = `<div class="sw"><div class="full"><span>${s.forced ? 'Who goes in next?' : `Switch to who? ${C().name} attacks as you switch.`}</span>${s.forced ? '' : '<button class="link" data-act="moves">Back</button>'}</div>${s.mine.map(slot).join('')}</div>`;
+  } else if (run) {
+    pn.innerHTML = `<div class="sw"><div class="full"><span>Give up? ${battle.meta.daily ? 'This counts as your daily loss.' : 'This counts as a loss.'}</span></div><button class="swb" style="display:block" data-act="moves">Keep fighting</button><button class="swb" style="display:block" data-act="forfeit">Give up</button></div>`;
+  } else {
+    const one = me.moves.length === 1, c = Math.min(cursor, me.moves.length - 1), m = me.moves[c], x = m.name === 'Recharge' ? {type: 'Normal', category: '', power: 0, accuracy: 0} : move(m.name);
+    pn.innerHTML = `<div class="menu"><div><div class="row"><span>What will ${cap(me.name)} do?</span><span>${me.ability}</span></div><div class="moves">${me.moves.map((q, i) => { const t = q.name === 'Recharge' ? 'Normal' : move(q.name).type; return `<button class="mvb ${i === c ? 'cur' : ''}" data-act="move" data-i="${i}" id="mv${i}" ${q.disabled || (q.pp <= 0 && !one) ? 'disabled' : ''}><span class="dot" style="--t:${TC[t] || TC['???']}"></span>${q.name}</button>`; }).join('')}</div></div>
+<div class="info"><div class="row"><span>PP</span><span>${m.pp}/${m.max}</span></div><div class="row"><span>Type</span><span>${x.type}</span></div><div class="row"><span>${x.category}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span></div><b id="eff">${effect(m.name)}</b><div class="acts"><button data-act="party" ${s.switches.length ? '' : 'disabled'}>Pokémon</button><button data-act="run">Run</button></div></div></div>`;
+    if (refocus) $('mv' + c)?.focus({preventScroll: true});
+  }
+}
+function act(a) {
+  if (!battle || battle.busy) return;
+  const r = battle.duel.choose(a);
+  if (r.error) { log(r.error, 'k'); menu(); return; }
+  battle.actions.push(a); battle.busy = true; save();
+  // Bank the result at once, so closing the tab during the last messages can't lose it.
+  const s = battle.duel.state(); if (s.outcome) record(s.outcome === 'won', s);
+  play(r.log);
+}
+function record(won, s, gaveUp) {
+  if (battle.recorded) return; battle.recorded = true;
+  const {meta} = battle, id = meta.daily ? dailyId(meta.champ, meta.date) : `b-${Date.now().toString(36)}-${random().slice(0, 6)}`;
+  store.set(saveKey(meta), null);
+  const g = {id, c: meta.champ, k: meta.kind, f: meta.foeKey, d: meta.date, t: Date.now(), w: won ? 1 : 0, n: s.turn, m: meta.team.map((p) => p.name), a: s.mine.filter((m) => m.hp > 0).length};
+  if (merge([g])) push(g);
+}
+function finish(won, s, gaveUp) {
+  record(won, s, gaveUp);
+  const {meta} = battle, up = s.mine.filter((m) => m.hp > 0).length, down = s.theirs.filter((m) => m.hp <= 0).length;
+  const hard = meta.foeKey === 'hard' ? ' on Hard' : '', all = count(games), name = C().name, up6 = C().up, lvl = count(games.filter((g) => g.f === meta.foeKey && (g.c || 'steven') === meta.champ));
+  const label = meta.daily ? `Daily ${name === 'Red' ? 'battle vs Red' : 'Steven'} #${puzzle(meta.date)}` : `${name}, ${meta.kind === 'random' ? 'random team' : 'practice run'}`;
+  const share = won ? `${label}: beat ${name}${hard}\n${s.mine.map((m) => m.hp > 0 ? '🟩' : '⬛').join('')}  ${up}/6 left · ${s.turn} turns${meta.daily ? `\nStreak ${streaks(meta.champ).win}` : ''}` : `${label}: ${name} won${hard}\n${s.theirs.map((m) => m.hp <= 0 ? '🟥' : '⬛').join('')}  ${down}/6 KO'd · ${s.turn} turns`;
+  last = {share, meta};
+  const card = (m, p) => `<div class="${m.hp > 0 ? '' : 'ko'}"><span class="pic" style="--s:56px">${art(p)}</span>${m.name}<small>${m.hp > 0 ? Math.max(1, Math.round(m.hp / m.max * 100)) + '% HP' : 'Fainted'}</small></div>`;
+  $('result').innerHTML = `<div class="res"><div><h1>${won ? `You beat ${name}.` : gaveUp ? 'You gave up.' : `${name} wins this one.`}</h1><p class="lede soft" style="margin-top:12px">${`${up6}: ${won ? C().won : C().lost}`}</p><p class="note">Your record: <b>${all[0]}–${all[1]}</b> overall, <b>${lvl[0]}–${lvl[1]}</b> against ${name} on ${LEVEL[meta.foeKey]}.</p><div class="grid px" id="share"></div><div class="cta"><button class="btn" data-act="copy">Copy result</button><button class="btn2" data-act="rematch">Rematch, same six</button><button class="btn2" data-act="randomGo">New random team</button><button class="link" data-act="home">Home</button></div><p class="note" id="copied" aria-live="polite"></p></div><div><h3 style="margin-bottom:10px">Your six</h3><div class="fin">${s.mine.map((m, i) => card(m, meta.team[i])).join('')}</div><h3 style="margin:22px 0 10px">${name}'s six</h3><div class="fin">${s.theirs.map((m, i) => card(m, battle.foe.team[i])).join('')}</div></div></div>`;
+  $('share').textContent = share; battle = null; show('result');
+}
+const start = (kind) => {
+  const daily = kind === 'daily', id = random();
+  // Practice and random battles get a fresh seed, so every run plays out differently.
+  begin({kind, daily, champ, date: today, team, lead, foeKey: level(), play: PLAY[level()] ?? false, seed: daily ? `${today}:${champ}` : `${today}:${kind}:${id}:${champ}`});
+};
+const resume = (b) => { const {actions, ...meta} = b; begin(meta, actions); };
+
+// ---------- input ----------
+const ACT = {
+  home() { battle?.skip?.(); battle = null; if (source === 'daily') useDaily(); home(); show('home'); },
+  go() { if (source === 'random') return start('random'); if (doneToday()) return start('practice'); const s = savedDaily(); s ? resume(s) : start('daily'); },
+  practice() { start('practice'); }, resume() { const b = store.get('save_free', null); b ? resume(b) : home(); },
+  random() { useRandom(); home(); }, daily() { useDaily(); home(); },
+  randomGo() { useRandom(); home(); show('home'); }, rematch() { const m = last.meta, f = CH[m.champ].note[m.foeKey] ? m.foeKey : 'tuned'; begin({...m, foeKey: f, play: PLAY[f] ?? false, daily: false, kind: m.daily ? 'practice' : m.kind, date: today, seed: `${today}:${random()}:${m.champ}`}); },
+  lead(b) { lead = +b.dataset.i; home(); $('six').querySelector('.on').scrollIntoView({block: 'nearest'}); },
+  matchups() { const h = !$('mu').hidden; $('mu').hidden = h; $('muBtn').textContent = h ? 'Show matchups' : 'Hide matchups'; $('muBtn').setAttribute('aria-expanded', !h); if (!h) matchups(); },
+  champ(b) { champ = b.dataset.v; store.set('champ', champ); if (source === 'daily') useDaily(); home(); },
+  recView(b) { recView = b.dataset.v; scoreboard(); },
+  foe(b) { foeKey = b.dataset.v; store.set('foe', foeKey); home(); },
+  codeOut() { $('code').value = btoa(JSON.stringify(games)); $('code').select(); navigator.clipboard?.writeText($('code').value).then(() => { $('codeNote').textContent = 'Code copied.'; }, () => { $('codeNote').textContent = 'The code is selected. Copy it from the box.'; }); },
+  codeIn() { try { const l = JSON.parse(atob($('code').value.trim())); if (!Array.isArray(l)) throw 0; const had = new Set(games.map((g) => g.id)), n = merge(l.map((g) => ({id: g.id, c: CH[g.c] ? g.c : 'steven', k: g.k, f: LEVEL[g.f] ? g.f : undefined, d: g.d, t: +g.t || 0, w: g.w ? 1 : 0, n: +g.n || 0, m: (g.m || []).filter((x) => byName[x]), a: +g.a || 0})));
+    $('codeNote').textContent = n ? `Added ${n} ${n === 1 ? 'battle' : 'battles'}.` : 'Those battles are already in your record.'; $('code').value = ''; home(); (async () => { for (const g of games) if (!had.has(g.id)) await push(g); })(); } catch { $('codeNote').textContent = "That code didn't work. Copy the whole code from the other copy and paste it again."; } },
+  tip(b) { if (touch && tipFor === b) hideTip(); else showTip(b); },
+  preset(b) { const f = PRESETS.find((p) => p[0] === b.dataset.v)[2]; off = new Set(DATA.pool.filter((p) => !f(p)).map((p) => p.name)); store.set('pool_off', [...off]); pool(); },
+  group(b) { // never drop below six
+    const l = DATA.pool.filter(GROUPS[b.dataset.v][1]), any = l.some((p) => !off.has(p.name)), next = new Set(off);
+    for (const p of l) any ? next.add(p.name) : next.delete(p.name);
+    if (DATA.pool.length - next.size < 6) { $('poolNote').textContent = 'Random teams need at least six Pokémon, so turn another group on first.'; return; }
+    off = next; store.set('pool_off', [...off]); pool();
+  },
+  chip(b) { const n = b.dataset.v; if (off.has(n)) off.delete(n); else if (DATA.pool.length - off.size > 6) off.add(n); store.set('pool_off', [...off]); pool(); },
+  move(b) { if (!battle.busy) act({type: 'move', idx: battle.s.mine[battle.s.me].moves[0].name === 'Struggle' ? -1 : +b.dataset.i}); },
+  switch(b) { act({type: 'switch', idx: +b.dataset.i}); },
+  summary(b) { const i = +b.dataset.i; battle.sum = battle.sum === i ? -1 : i; menu(); $('sm' + i)?.focus({preventScroll: true}); },
+  party() { battle.menu = 'switch'; battle.sum = -1; menu(); }, moves() { battle.menu = 'moves'; battle.run = 0; menu(true); }, run() { battle.run = 1; menu(); },
+  forfeit() { const s = battle.duel.state(); finish(false, s, true); },
+  skip() { battle?.skip?.(); }, speed(b) { fast = +b.dataset.v; store.set('fast', fast); document.querySelectorAll('[data-act=speed]').forEach((x) => x.classList.toggle('on', x === b)); },
+  async copy() { let ok = false; try { await navigator.clipboard.writeText(last.share); ok = true; } catch { const r = document.createRange(); r.selectNodeContents($('share')); getSelection().removeAllRanges(); getSelection().addRange(r); try { ok = document.execCommand('copy'); } catch {} } $('copied').textContent = ok ? 'Copied.' : 'Your browser blocked copying. The text above is selected, so copy it from there.'; },
+};
+const tipBtn = (e) => e.target.closest?.('[data-act=tip]');
+document.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; byKey = false; if (!tipBtn(e)) hideTip(); }, true);
+document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = tipBtn(e); if (byKey && tipFor) return; if (b) showTip(b); else hideTip(); });
+document.addEventListener('pointermove', (e) => { if (byKey && (e.movementX || e.movementY)) { byKey = false; const b = tipBtn(e); if (b) showTip(b); else hideTip(); } }, {passive: true});
+document.documentElement.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
+document.addEventListener('focusin', (e) => { const b = tipBtn(e); if (b?.matches(':focus-visible')) { byKey = true; showTip(b); } else if (!b) hideTip(); });
+document.addEventListener('focusout', (e) => { if (tipBtn(e)) hideTip(); });
+document.addEventListener('scroll', () => { if (tipFor) touch ? hideTip() : placeTip(); }, {passive: true});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && E) ACT[b.dataset.act]?.(b); });
+$('panel').addEventListener('mouseover', (e) => { const b = e.target.closest('.mvb'); if (b && battle && !battle.busy && battle.cursor !== +b.dataset.i) { battle.cursor = +b.dataset.i; point(); } });
+$('panel').addEventListener('focusin', (e) => { const b = e.target.closest('.mvb'); if (b && battle && !battle.busy && battle.cursor !== +b.dataset.i) { battle.cursor = +b.dataset.i; point(); } });
+// Update the highlight and info panel without rebuilding buttons mid-click.
+function point() {
+  document.querySelectorAll('.mvb').forEach((n, i) => n.classList.toggle('cur', i === battle.cursor));
+  const m = battle.s.mine[battle.s.me].moves[battle.cursor]; if (!m || m.name === 'Recharge') return;
+  const x = move(m.name), r = $('panel').querySelectorAll('.info .row');
+  r[0].lastChild.textContent = `${m.pp}/${m.max}`; r[1].lastChild.textContent = x.type;
+  r[2].innerHTML = `<span>${x.category}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span>`; $('eff').textContent = effect(m.name);
+}
+document.addEventListener('keydown', (e) => {
+  if (!battle || $('battle').hidden) return;
+  if (battle.busy) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !e.target.closest('button')) { e.preventDefault(); battle.skip?.(); } return; }
+  if (battle.menu !== 'moves' || battle.run || !battle.s) return;
+  const n = battle.s.mine[battle.s.me].moves.length, d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2}[e.key];
+  if (d) { e.preventDefault(); const c = battle.cursor + d; if (c >= 0 && c < n) { battle.cursor = c; point(); $('mv' + c)?.focus({preventScroll: true}); } }
+  else if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) { e.preventDefault(); $('mv' + battle.cursor)?.click(); }
+});
+
+function tick() {
+  const now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((end - now) / 1000));
+  $('next').textContent = `Next six ${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  if (day() !== today && !battle) { today = day(); if (source === 'daily') useDaily(); if (!$('home').hidden) home(); }
+}
+if (!E) $('status').textContent = "The battle engine didn't load. Reload the page to try again.";
+else { useDaily(); home(); tick(); setInterval(tick, 1000); connect(); }
+}
+</script>
+</body>
+</html>
