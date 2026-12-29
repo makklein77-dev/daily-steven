@@ -6,7 +6,7 @@ Play it at **https://makklein77-dev.github.io/daily-steven/**
 
 - One daily battle against each opponent, plus unlimited practice and random teams
 - Standard, Tough and Hard levels, plus a Classic level for everyone but Steven
-- Stats, weaknesses, move coverage and matchups on one page, and damage estimates in battle
+- Stats, weaknesses, move coverage and matchups on one page, with optional damage estimates in battle
 - Choose which of the 89 Pokémon can show up
 - Win–loss record and streaks, saved in your browser
 

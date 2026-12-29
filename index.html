@@ -47,7 +47,8 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 .hero .lede{margin-top:14px;color:var(--soft);max-width:44ch}
 .cta{display:flex;flex-wrap:wrap;gap:16px;margin-top:22px;align-items:center}
 .seg{flex-wrap:wrap}.who{margin-bottom:16px}.who button{font:800 22px/1 "Saira Condensed",sans-serif;padding:0 clamp(10px,2.8vw,18px)}.who .on{background:var(--ember);color:#1d0a03}
-.diff{margin-top:20px}.diff p{margin-top:8px;font-size:15px;color:var(--soft);min-height:3.1em}.diff+.cta{margin-top:12px}
+.opt{display:flex;align-items:center;gap:12px;font-weight:600;text-align:left;margin-top:4px}.opt i{flex:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .15s}.opt i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--stone);transition:transform .15s}.opt[aria-checked=true] i{background:var(--ember)}.opt[aria-checked=true] i::after{transform:translateX(20px)}
+.diff{margin-top:20px}.diff p{margin-top:8px;font-size:15px;color:var(--soft);min-height:3.1em}.opt+.cta{margin-top:14px}
 .note{margin-top:16px;font-size:15px;color:var(--soft)}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .scene{order:-1}}
 .scene{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:3px solid var(--deep);background:#0d3038;isolation:isolate;container-type:inline-size}
@@ -79,6 +80,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 <h1 id="title">Beat Steven with today's six.</h1>
 <p class="lede" id="lede"></p>
 <div class="diff"><div class="seg" role="group" aria-label="Difficulty"><button data-act="foe" data-v="classic">Classic</button><button data-act="foe" data-v="tuned">Standard</button><button data-act="foe" data-v="tough">Tough</button><button data-act="foe" data-v="hard">Hard</button></div><p id="diffNote"></p></div>
+<button class="opt" id="dmgOpt" data-act="dmgOpt" role="switch" aria-checked="false"><i></i><span>Show estimated damage in battle</span></button>
 <div class="cta"><button class="btn" id="go" data-act="go">Battle Steven</button><button class="btn2" data-act="random">Randomize team</button><button class="link" id="alt" data-act="practice">Practice run</button></div>
 <p class="note" id="status" aria-live="polite">Loading the battle engine…</p>
 <p class="note" id="tally" hidden></p>
@@ -765,7 +767,7 @@ function home() {
     : saved ? `Your ${LEVEL[saved.foeKey]} battle is waiting where you left it.` : 'One official battle a day against each opponent counts toward your streak. Practice runs are unlimited.';
   $('teamTitle').textContent = source === 'random' ? 'Your random six' : "Today's six";
   $('teamNote').textContent = source === 'random' ? `Dealt from the ${on} Pokémon you have switched on. Set who leads.` : 'The same six all day. Set who leads.';
-  $('back').hidden = source === 'daily';
+  $('back').hidden = source === 'daily'; $('dmgOpt').setAttribute('aria-checked', !!store.get('dmg', 0));
   drawScene($('preview'), {mine: team.map(fresh), theirs: foeTeam().map(fresh), me: lead, them: 0}, team, foeTeam());
   const locked = source === 'daily' && saved && !done;
   $('six').innerHTML = team.map((p, i) => card(p, i === lead ? '<span class="first">Goes out first</span>' : `<button class="setb" data-act="lead" data-i="${i}" aria-label="Send ${p.name} out first" ${locked ? 'disabled' : ''}>Set as lead</button>`, i === lead)).join('');
@@ -942,6 +944,7 @@ function effect(name) {
 }
 function damage(name) { // e.g. "Does 43–51% of its HP"
   if (name !== 'Recharge' && move(name).category === 'Status') return move(name).text;
+  if (!store.get('dmg', 0)) return ''; // off unless switched on from the landing page
   let f = null; try { f = battle.duel.forecast(name); } catch {} // pseudo-moves such as Struggle have no estimate
   if (!f || !f.hi) return '';
   const lo = Math.max(1, Math.floor(f.lo)), hi = Math.max(1, Math.floor(f.hi));
@@ -1010,6 +1013,7 @@ const ACT = {
     if (source === 'daily') useDaily(); else if (C().gen !== was) team = team.map((p) => structuredClone(POOL().find((q) => q.name === p.name)));
     home();
   },
+  dmgOpt(b) { const on = !store.get('dmg', 0); store.set('dmg', on ? 1 : 0); b.setAttribute('aria-checked', on); },
   recView(b) { recView = b.dataset.v; scoreboard(); },
   foe(b) { foeKey = b.dataset.v; store.set('foe', foeKey); home(); },
   codeOut() { $('code').value = btoa(JSON.stringify(games)); $('code').select(); navigator.clipboard?.writeText($('code').value).then(() => { $('codeNote').textContent = 'Code copied.'; }, () => { $('codeNote').textContent = 'The code is selected. Copy it from the box.'; }); },
