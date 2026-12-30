@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Steven</title>
+<meta name="build" content="1db31a161f48">
 <meta name="description" content="A free fan-made Pokémon battle game. Get six random level 100 Pokémon and take on Steven, Red, Blue, Lance or Cynthia.">
 <meta property="og:title" content="Daily Steven"><meta property="og:description" content="Six random level 100 Pokémon. Take on Steven, Red, Blue, Lance or Cynthia.">
 <meta name="claude:search" content="Daily Steven is a turn-based Gen 3 Pokémon battle game in the browser. You get six random level 100 Pokémon each day and fight one of five champions: Steven, Red, Blue, Lance or Cynthia. Four difficulties up to a hard mode, a planning view with stats, weaknesses and matchups, random teams, a choosable pool, a win–loss tracker with streaks and per-Pokémon records, and a share grid. Dark cave scene with a waterfall. A daily game like Wordle, in the style of Daily Red.">
@@ -80,7 +81,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 <h1 id="title">Beat Steven with today's six.</h1>
 <p class="lede" id="lede"></p>
 <div class="diff"><div class="seg" role="group" aria-label="Difficulty"><button data-act="foe" data-v="classic">Classic</button><button data-act="foe" data-v="tuned">Standard</button><button data-act="foe" data-v="tough">Tough</button><button data-act="foe" data-v="hard">Hard</button></div><p id="diffNote"></p></div>
-<button class="opt" id="dmgOpt" data-act="dmgOpt" role="switch" aria-checked="false"><i></i><span>Show estimated damage in battle</span></button>
+<button class="opt" id="dmgOpt" data-act="est" role="switch" aria-checked="false"><i></i><span>Show estimated damage in battle</span></button>
 <div class="cta"><button class="btn" id="go" data-act="go">Battle Steven</button><button class="btn2" data-act="random">Randomize team</button><button class="link" id="alt" data-act="practice">Practice run</button></div>
 <p class="note" id="status" aria-live="polite">Loading the battle engine…</p>
 <p class="note" id="tally" hidden></p>
@@ -156,7 +157,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 </main>
 
 <style>
-#battle{padding-block:6px 40px}#ref h2{margin:44px 0 16px}#ref h2+p{margin:-8px 0 0}
+#battle{padding-block:6px 40px}#ref h2{margin:44px 0 16px}#ref #refEst h2+p{margin:-8px 0 0}
 .card.ko{opacity:.5}.live{font-size:14px;font-weight:700;text-align:right;width:74px;line-height:1.25;color:var(--soft)}.card.on .live{color:var(--ember)}#refMu tr>:first-child{background:var(--bg)}
 .bar{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;color:var(--soft)}
 .arena{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
@@ -172,7 +173,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 .info .acts button{border:2px solid var(--stoneInk);border-radius:8px;padding:0 6px}
 @media(max-width:620px){.menu{grid-template-columns:minmax(0,1fr)}.mvb{padding:8px;font-size:16px}}
 .log{background:var(--deep);border-radius:14px;display:flex;flex-direction:column;min-height:260px;position:relative}
-.log>div{padding:10px 16px}#logBody{flex:1 1 0;overflow-y:auto;min-height:220px;font-size:16px;line-height:1.45}
+.log>div{padding:10px 16px}.log .opt{margin:0;padding:4px 16px 12px}#logBody{flex:1 1 0;overflow-y:auto;min-height:220px;font-size:16px;line-height:1.45}
 #logBody .t{margin-top:12px;color:var(--ember)}#logBody .q{color:var(--soft)}#logBody .k{color:#ff9a85}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px;background:var(--stone);color:var(--stoneInk);border-radius:9px;padding:12px;align-content:start}
 .sw .full .link{flex:none}#turn{white-space:nowrap}.sw .full{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
@@ -185,8 +186,8 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 <main id="battle" class="wrap" hidden>
 <div class="bar px"><span id="mode"></span><span id="turn"></span></div>
 <div class="arena"><div><div class="scene" id="scene"></div><div class="panel px" id="panel"></div></div>
-<aside class="log"><div class="row"><h3>Battle log</h3><span class="px" id="count"></span></div><div id="logBody" class="px" aria-live="polite"></div><div class="row"><span>Text speed</span><div class="seg"><button data-act="speed" data-v="0">Normal</button><button data-act="speed" data-v="1">Fast</button></div></div></aside></div>
-<div id="ref"><h2>Your six</h2><div class="team" id="refMine"></div><h2><span class="cn">Steven</span>'s six</h2><div class="team" id="refFoe"></div><h2>Matchups</h2><p class="soft">Best single hit each way, as a share of full HP, before any stat changes. Green means your hit is a sure KO. Red means <span class="cn">Steven</span>'s is.</p><div class="mu" id="refMu"></div></div>
+<aside class="log"><div class="row"><h3>Battle log</h3><span class="px" id="count"></span></div><div id="logBody" class="px" aria-live="polite"></div><div class="row"><span>Text speed</span><div class="seg"><button data-act="speed" data-v="0">Normal</button><button data-act="speed" data-v="1">Fast</button></div></div><button class="opt" id="estOpt" data-act="est" role="switch" aria-checked="false"><i></i><span>Show estimated damage</span></button></aside></div>
+<div id="ref"><h2>Your six</h2><div class="team" id="refMine"></div><h2><span class="cn">Steven</span>'s six</h2><div class="team" id="refFoe"></div><div id="refEst" hidden><h2>Matchups</h2><p class="soft">Best single hit each way, as a share of full HP, before any stat changes. Green means your hit is a sure KO. Red means <span class="cn">Steven</span>'s is.</p><div class="mu" id="refMu"></div></div></div>
 </main>
 
 <style>
@@ -199,7 +200,7 @@ footer{background:var(--deep);color:var(--soft);font-size:14px;padding-block:26p
 <div id="tip" role="tooltip" hidden></div>
 <footer><div class="wrap"><p>An unofficial, non-commercial fan project, not affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company. Pokémon and its character names are theirs.</p><p>Battles run on Pokémon Showdown's simulator (via @pkmn/sim) and damage calculator (@smogon/calc), both MIT licensed. Format and sets modelled on <a href="https://daily-red.com" style="color:inherit">daily-red.com</a>.</p></div></footer>
 
-<script src="engine.js"></script>
+<script src="engine.js?v=1db31a161f48"></script>
 <script>
 {
 const DATA = {
@@ -746,6 +747,13 @@ function card(p, corner, on, his) {
 }
 
 // ---------- home ----------
+// Estimated damage in battle: the line under each move and the Matchups table. Off by default.
+function estimates() {
+  const on = !!store.get('est', 0);
+  for (const id of ['dmgOpt', 'estOpt']) $(id).setAttribute('aria-checked', on);
+  $('refEst').hidden = !on;
+  if (battle?.s && !battle.busy && battle.menu === 'moves' && !battle.run && $('dmg')) point();
+}
 function paint() { // rules, names and colours for whoever you're facing
   E.use(C().gen);
   if (!$('who').firstChild) { const b = (a) => Object.entries(CH).map(([k, c]) => `<button data-act="${a}" data-v="${k}">${c.name}</button>`).join(''); $('who').innerHTML = b('champ'); $('recSeg').innerHTML = '<button data-act="recView" data-v="all">Everyone</button>' + b('recView'); }
@@ -767,7 +775,7 @@ function home() {
     : saved ? `Your ${LEVEL[saved.foeKey]} battle is waiting where you left it.` : 'One official battle a day against each opponent counts toward your streak. Practice runs are unlimited.';
   $('teamTitle').textContent = source === 'random' ? 'Your random six' : "Today's six";
   $('teamNote').textContent = source === 'random' ? `Dealt from the ${on} Pokémon you have switched on. Set who leads.` : 'The same six all day. Set who leads.';
-  $('back').hidden = source === 'daily'; $('dmgOpt').setAttribute('aria-checked', !!store.get('dmg', 0));
+  $('back').hidden = source === 'daily'; estimates();
   drawScene($('preview'), {mine: team.map(fresh), theirs: foeTeam().map(fresh), me: lead, them: 0}, team, foeTeam());
   const locked = source === 'daily' && saved && !done;
   $('six').innerHTML = team.map((p, i) => card(p, i === lead ? '<span class="first">Goes out first</span>' : `<button class="setb" data-act="lead" data-i="${i}" aria-label="Send ${p.name} out first" ${locked ? 'disabled' : ''}>Set as lead</button>`, i === lead)).join('');
@@ -892,7 +900,7 @@ function log(t, k = '') { const n = document.createElement('div'); n.className =
 // Full details stay under the arena; only the corner note and border change as the battle moves.
 function reference() {
   const {meta, foe} = battle, side = (l, his) => l.map((p) => card(p, '<span class="live"></span>', false, his)).join('');
-  $('refMine').innerHTML = side(meta.team, false); $('refFoe').innerHTML = side(foe.team, true); $('refMu').innerHTML = muTable(meta.team, foe.team);
+  $('refMine').innerHTML = side(meta.team, false); $('refFoe').innerHTML = side(foe.team, true); $('refMu').innerHTML = muTable(meta.team, foe.team); estimates();
 }
 function mark() {
   const {v} = battle;
@@ -944,7 +952,7 @@ function effect(name) {
 }
 function damage(name) { // e.g. "Does 43–51% of its HP"
   if (name !== 'Recharge' && move(name).category === 'Status') return move(name).text;
-  if (!store.get('dmg', 0)) return ''; // off unless switched on from the landing page
+  if (!store.get('est', 0)) return ''; // off unless switched on
   let f = null; try { f = battle.duel.forecast(name); } catch {} // pseudo-moves such as Struggle have no estimate
   if (!f || !f.hi) return '';
   const lo = Math.max(1, Math.floor(f.lo)), hi = Math.max(1, Math.floor(f.hi));
@@ -1013,7 +1021,7 @@ const ACT = {
     if (source === 'daily') useDaily(); else if (C().gen !== was) team = team.map((p) => structuredClone(POOL().find((q) => q.name === p.name)));
     home();
   },
-  dmgOpt(b) { const on = !store.get('dmg', 0); store.set('dmg', on ? 1 : 0); b.setAttribute('aria-checked', on); },
+  est() { store.set('est', store.get('est', 0) ? 0 : 1); estimates(); },
   recView(b) { recView = b.dataset.v; scoreboard(); },
   foe(b) { foeKey = b.dataset.v; store.set('foe', foeKey); home(); },
   codeOut() { $('code').value = btoa(JSON.stringify(games)); $('code').select(); navigator.clipboard?.writeText($('code').value).then(() => { $('codeNote').textContent = 'Code copied.'; }, () => { $('codeNote').textContent = 'The code is selected. Copy it from the box.'; }); },
@@ -1072,6 +1080,19 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && !e.repeat && !e.target.closest('button')) { e.preventDefault(); $('mv' + battle.cursor)?.click(); }
 });
 
+// Phones keep old tabs for days. On coming back to the landing page, load the newest version if there is one.
+const BUILD = document.querySelector('meta[name=build]').content; let checked = 0;
+async function fresher() {
+  if (window.claude || !location.protocol.startsWith('http') || document.hidden || Date.now() - checked < 60000) return;
+  checked = Date.now();
+  try {
+    const v = (await (await fetch('version.txt', {cache: 'no-store'})).text()).trim();
+    if (!/^[0-9a-f]{12}$/.test(v) || v === BUILD || sessionStorage.getItem('steven_tried') === v) return;
+    if (battle || $('home').hidden || source === 'random') { checked = 0; return; } // never interrupt a battle or lose a random team
+    sessionStorage.setItem('steven_tried', v); location.reload();
+  } catch {} // offline, or a copy without version.txt
+}
+document.addEventListener('visibilitychange', fresher); addEventListener('pageshow', fresher);
 function tick() {
   const now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((end - now) / 1000));
   $('next').textContent = `Next six ${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
