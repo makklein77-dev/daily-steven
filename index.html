@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Steven</title>
-<meta name="build" content="1db31a161f48">
+<meta name="build" content="b72c994f0b9b">
 <meta name="description" content="A free fan-made Pokémon battle game. Get six random level 100 Pokémon and take on Steven, Red, Blue, Lance or Cynthia.">
 <meta property="og:title" content="Daily Steven"><meta property="og:description" content="Six random level 100 Pokémon. Take on Steven, Red, Blue, Lance or Cynthia.">
 <meta name="claude:search" content="Daily Steven is a turn-based Gen 3 Pokémon battle game in the browser. You get six random level 100 Pokémon each day and fight one of five champions: Steven, Red, Blue, Lance or Cynthia. Four difficulties up to a hard mode, a planning view with stats, weaknesses and matchups, random teams, a choosable pool, a win–loss tracker with streaks and per-Pokémon records, and a share grid. Dark cave scene with a waterfall. A daily game like Wordle, in the style of Daily Red.">
@@ -101,18 +101,19 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;color:var(--soft);margin-bottom:14px}.key i{width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,#f8696b,#ffeb84,#63be7b)}
 .pic{container-type:inline-size;width:var(--s,64px);height:var(--s,64px);flex:none;display:grid;place-items:center}
 .pic img{image-rendering:pixelated;width:100%;height:100%;object-fit:contain}.pic .tok{width:94%;margin:0;border-width:2px}
+.kind{display:inline-block;font:600 13px/1 Saira,system-ui,sans-serif;padding:3px 6px;border-radius:4px;color:#fff;background:#59666b}.kind.physical{background:#a8431f}.kind.special{background:#4457b5}
 .mv4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:auto}
 .mv4 button{width:100%;text-align:left;background:var(--bg);border-radius:7px;padding:7px 9px;font-weight:600;font-size:15px;display:flex;gap:7px;align-items:center;line-height:1.2}.mv4 button:hover,.mv4 button.open{background:var(--line)}
 #tip{position:fixed;z-index:20;width:min(350px,calc(100vw - 24px));background:var(--stone);color:var(--stoneInk);border-radius:12px;padding:14px 16px;box-shadow:0 10px 34px rgba(0,0,0,.55);font-size:15px;line-height:1.4;pointer-events:none}
 #tip .hd{display:flex;gap:8px;align-items:center;font-weight:700;font-size:18px}#tip .sub{color:var(--stoneSoft);font-size:14px;margin-top:4px}
 #tip h4{margin:12px 0 6px;font-size:14px;font-weight:700}#tip dl{display:grid;grid-template-columns:34px minmax(0,1fr);gap:5px 8px;margin:0}#tip dt{font-weight:700}#tip dd{margin:0;display:flex;flex-wrap:wrap;gap:4px;font-weight:600}#tip .type{padding:4px 6px}
 #tip .up{color:#1f7a45}#tip .dn{color:#b03a22}
-.mv4 small{margin-left:auto;font-weight:400;color:var(--soft);font-size:14px}
+.ln{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px;font-weight:400;font-size:14px;color:var(--soft)}
 .dot{width:11px;height:11px;border-radius:3px;background:var(--t);flex:none}
 </style>
 <section class="band"><div class="wrap">
 <div class="head"><div><h2 id="teamTitle">Today's six</h2><p id="teamNote"></p></div><div class="cta" style="margin:0"><button class="btn2" data-act="random">Randomize team</button><button class="btn2" id="back" data-act="daily" hidden>Back to today's six</button></div></div>
-<div class="key"><span>Stats, low</span><i></i><span>high, ranked against everyone in the pool</span><span>Hover or tap a move to see what it hits.</span></div><div class="team" id="six"></div>
+<div class="key"><span>Stats, low</span><i></i><span>high, ranked against everyone in the pool</span><span>Hover or tap a move to see what it hits.</span><span id="kindNote"></span></div><div class="team" id="six"></div>
 </div></section>
 
 <style>
@@ -126,7 +127,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 <style>
 .mu{overflow-x:auto;margin-top:18px}.mu table{border-collapse:separate;border-spacing:4px;width:100%;min-width:720px;font-size:14px}
 .mu th{font-weight:600;text-align:left;padding:4px 8px}.mu td{background:var(--rise);border-radius:7px;padding:7px 9px;vertical-align:top;line-height:1.35}
-.mu b{font-size:16px}.mu .ko b{color:#7ee2a5}.mu .die i{color:#ff9a85}.mu i{font-style:normal;color:var(--soft);display:block}
+.mu b{font-size:16px}.mu .ko b{color:#7ee2a5}.mu .die i{color:#ff9a85}.mu i{font-style:normal;color:var(--soft);display:block;margin-top:4px}
 .mu tr>:first-child{position:sticky;left:0;background:var(--deep)}
 </style>
 <section class="band"><div class="wrap"><div class="head" style="margin:0"><div><h2>Matchups</h2><p>The best single hit each way, as a share of full HP. Green means your hit is a sure KO. Red means <span class="cn">Steven</span>'s is.</p></div><button class="btn2" id="muBtn" data-act="matchups" aria-expanded="true">Hide matchups</button></div><div class="mu" id="mu"></div></div></section>
@@ -168,7 +169,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 .menu>div{background:var(--stone);color:var(--stoneInk);border-radius:9px;padding:12px}
 .moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .mvb{display:flex;align-items:center;gap:9px;text-align:left;background:#fff;border:2px solid transparent;border-radius:8px;padding:10px 12px;font-size:18px;line-height:1.15;min-height:62px}
-.mvb.cur{border-color:var(--emberDeep)}
+.mvb .ln{margin-top:6px}.mvb.cur{border-color:var(--emberDeep)}
 .info{display:flex;flex-direction:column;gap:5px;font-size:16px}#dmg:empty,#use:empty{display:none}.use{width:100%;background:var(--stoneInk);color:#fff;border-radius:8px;font-size:18px;min-height:48px;margin:4px 0}.tapnote{color:var(--stoneSoft);font-size:15px}.info .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
 .info .acts button{border:2px solid var(--stoneInk);border-radius:8px;padding:0 6px}
 @media(max-width:620px){.menu{grid-template-columns:minmax(0,1fr)}.mvb{padding:8px;font-size:16px}}
@@ -200,7 +201,7 @@ footer{background:var(--deep);color:var(--soft);font-size:14px;padding-block:26p
 <div id="tip" role="tooltip" hidden></div>
 <footer><div class="wrap"><p>An unofficial, non-commercial fan project, not affiliated with Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company. Pokémon and its character names are theirs.</p><p>Battles run on Pokémon Showdown's simulator (via @pkmn/sim) and damage calculator (@smogon/calc), both MIT licensed. Format and sets modelled on <a href="https://daily-red.com" style="color:inherit">daily-red.com</a>.</p></div></footer>
 
-<script src="engine.js?v=1db31a161f48"></script>
+<script src="engine.js?v=b72c994f0b9b"></script>
 <script>
 {
 const DATA = {
@@ -538,6 +539,8 @@ const puzzle = (s) => Math.max(1, dayNum(s) - dayNum(LAUNCH) + 1);
 const cache = {}, info = (p) => cache[E.gen + p.name + p.nature + p.evs] ??= E.speciesInfo(p);
 const mi = {}, move = (n) => mi[E.gen + n] ??= E.moveInfo(n);
 const type = (t) => `<span class="type" style="--t:${TC[t]}">${t}</span>`;
+// Physical moves use Attack and Defense, special ones Sp. Atk and Sp. Def. Gen 3 decides by type, Gen 4 per move; the engine knows which applies.
+const kind = (c) => c ? `<span class="kind ${c.toLowerCase()}">${c}</span>` : '';
 const cap = (s) => s.toUpperCase();
 // PokeAPI's sprites, from a delivery network first. GitHub's own host limits how many it will serve, so it is only the backup.
 const PATH = '/sprites/pokemon/versions/';
@@ -717,7 +720,7 @@ const hitsType = (t, o) => E.dex.getImmunity(t, [o]) ? 2 ** E.dex.getEffectivene
 const rows = (keys, pick, none) => { const h = keys.map((k) => [k, pick(k)]).filter(([, l]) => l.length).map(([k, l]) => `<dt class="${k > 1 ? 'up' : k < 1 ? 'dn' : ''}">${MULT[k]}</dt><dd>${l.join('')}</dd>`).join(''); return h ? `<dl>${h}</dl>` : `<p>${none}</p>`; };
 function tipHtml(name, his) {
   const m = move(name), others = his ? (battle ? battle.meta.team : team) : battle ? battle.foe.team : foeTeam();
-  const top = `<div class="hd">${name} ${type(m.type)}</div><p class="sub">${m.category}${m.power ? `, power ${m.power}` : ''}${m.accuracy ? `, accuracy ${m.accuracy}` : m.category === 'Status' ? '' : ', never misses'}${m.priority > 0 ? ', goes first' : ''}</p>${m.text ? `<p class="sub">${m.text}</p>` : ''}`;
+  const top = `<div class="hd">${name} ${type(m.type)}</div><p class="sub">${kind(m.category)} ${m.power ? `Power ${m.power}` : m.category === 'Status' ? '' : 'Power varies'}${m.accuracy ? `${m.category === 'Status' ? 'Accuracy' : ', accuracy'} ${m.accuracy}` : m.category === 'Status' ? '' : ', never misses'}${m.priority > 0 ? ', goes first' : ''}</p>${m.text ? `<p class="sub">${m.text}</p>` : ''}`;
   if (m.category === 'Status') return top + '<h4>Status move, so it deals no direct damage.</h4>';
   const who = rows([4, 2, 1, 0.5, 0.25, 0], (k) => { const l = others.filter((p) => hits(m.type, p) === k); return l.map((p, i) => `<span>${nameOf(p)}${k === 0 && SHIELD[p.ability] === m.type ? ` (${p.ability})` : ''}${i < l.length - 1 ? ',' : ''}</span>`); }, '');
   return `${top}<h4>${his ? 'Against your six' : `Against ${C().name}'s six`}</h4>${who}<h4>By type</h4>${rows([2, 0.5, 0], (k) => TYPES.filter((t) => hitsType(m.type, t) === k).map(type), 'Normal damage to every type.')}${TYPES.some((t) => hitsType(m.type, t) === 2) ? '<p class="sub">4× when both of a Pokémon\'s types are on the 2× line.</p>' : ''}`;
@@ -743,7 +746,7 @@ function card(p, corner, on, his) {
 <div class="stats">${['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'].map((n, i) => `<div style="--c:${shade(i, x.stats[i])}"><span>${n}</span><b>${x.stats[i]}</b></div>`).join('')}</div>
 <dl class="def">${DEF.filter(([k]) => d[k].length).map(([k, n, c]) => `<dt class="${c}">${n}</dt><dd>${d[k].map(type).join('')}</dd>`).join('')}</dl>
 <div class="kit"><b>${p.item}</b> · <b>${p.ability}</b> · ${p.nature}${sh ? `<small>${p.ability} is why ${sh} does nothing.</small>` : `<small>${E.abilityText(p.ability)}</small>`}</div>
-<div class="mv4">${p.moves.map((n) => { const m = move(n); return `<button data-act="tip" data-m="${n}" data-foe="${his ? 1 : ''}"><span class="dot" style="--t:${TC[m.type]}"></span>${n}<small>${m.power || (m.category === 'Status' ? '' : 'varies')}</small></button>`; }).join('')}</div></div>`;
+<div class="mv4">${p.moves.map((n) => { const m = move(n); return `<button data-act="tip" data-m="${n}" data-foe="${his ? 1 : ''}"><span class="dot" style="--t:${TC[m.type]}"></span><span>${n}<span class="ln">${kind(m.category)}${m.category === 'Status' ? '' : m.power || 'varies'}</span></span></button>`; }).join('')}</div></div>`;
 }
 
 // ---------- home ----------
@@ -779,6 +782,7 @@ function home() {
   drawScene($('preview'), {mine: team.map(fresh), theirs: foeTeam().map(fresh), me: lead, them: 0}, team, foeTeam());
   const locked = source === 'daily' && saved && !done;
   $('six').innerHTML = team.map((p, i) => card(p, i === lead ? '<span class="first">Goes out first</span>' : `<button class="setb" data-act="lead" data-i="${i}" aria-label="Send ${p.name} out first" ${locked ? 'disabled' : ''}>Set as lead</button>`, i === lead)).join('');
+  $('kindNote').innerHTML = `${kind('Physical')} uses Attack against Defense. ${kind('Special')} uses SpA against SpD. ${C().gen === 4 ? 'In Gen 4 it depends on the move.' : "In Gen 3 it depends on the move's type."}`;
   $('foeNote').textContent = `${C().note[level()][1]} ${C().he} always leads with ${C().lead}.`; $('diffNote').textContent = C().note[level()][0];
   document.querySelectorAll('[data-act=foe]').forEach((b) => { const y = b.dataset.v === level(); b.hidden = !C().note[b.dataset.v]; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
   $('foes').innerHTML = foeTeam().map((p) => card(p, '', false, true)).join('');
@@ -824,7 +828,7 @@ function matchups() {
   $('mu').innerHTML = muTable(team, foeTeam());
 }
 function muTable(mine, foes) {
-  return `<table><thead><tr><th></th>${foes.map((f) => `<th scope="col">${nameOf(f)}</th>`).join('')}</tr></thead><tbody>${mine.map((p) => `<tr><th scope="row">${p.name}</th>${foes.map((f) => { const a = E.matchup(p, f), b = E.matchup(f, p); return `<td class="${a.lo >= 100 ? 'ko' : ''} ${b.lo >= 100 ? 'die' : ''}"><b>${Math.round(a.pct)}%</b> ${a.move}<i>takes ${Math.round(b.pct)}% ${b.move}</i></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table><thead><tr><th></th>${foes.map((f) => `<th scope="col">${nameOf(f)}</th>`).join('')}</tr></thead><tbody>${mine.map((p) => `<tr><th scope="row">${p.name}</th>${foes.map((f) => { const a = E.matchup(p, f), b = E.matchup(f, p); return `<td class="${a.lo >= 100 ? 'ko' : ''} ${b.lo >= 100 ? 'die' : ''}"><b>${Math.round(a.pct)}%</b> ${a.move} ${kind(a.move && move(a.move).category)}<i>takes ${Math.round(b.pct)}% ${b.move} ${kind(b.move && move(b.move).category)}</i></td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 // ---------- battle ----------
@@ -939,7 +943,7 @@ function settle() {
 }
 // Like Daily Red's Summary: moves with PP left, item and ability, plus how each move fares against whoever is out.
 function summary(m) {
-  return `<div class="sum"><div class="g">${m.moves.map((q) => { const x = move(q.name); return `<div><span class="dot" style="--t:${TC[x.type]}"></span><span>${q.name}</span><span>PP ${q.pp}/${q.max}</span><small>${x.type}${x.power ? `, ${x.category.toLowerCase()} ${x.power}` : ''}${x.accuracy ? `, accuracy ${x.accuracy}` : ''}. ${effect(q.name)}</small></div>`; }).join('')}</div><div>Item: ${m.item || 'None'}. Ability: ${m.ability}.</div></div>`;
+  return `<div class="sum"><div class="g">${m.moves.map((q) => { const x = move(q.name); return `<div><span class="dot" style="--t:${TC[x.type]}"></span><span>${q.name}</span><span>PP ${q.pp}/${q.max}</span><small>${kind(x.category)} ${x.type}${x.power ? `, power ${x.power}` : ''}${x.accuracy ? `, accuracy ${x.accuracy}` : ''}. ${effect(q.name)}</small></div>`; }).join('')}</div><div>Item: ${m.item || 'None'}. Ability: ${m.ability}.</div></div>`;
 }
 function effect(name) {
   const {s, foe} = battle, m = move(name), t = s.theirs[s.them];
@@ -968,8 +972,8 @@ function menu(refocus) {
     pn.innerHTML = `<div class="sw"><div class="full"><span>Give up? ${battle.meta.daily ? 'This counts as your daily loss.' : 'This counts as a loss.'}</span></div><button class="swb" style="display:block" data-act="moves">Keep fighting</button><button class="swb" style="display:block" data-act="forfeit">Give up</button></div>`;
   } else {
     const one = me.moves.length === 1, c = Math.min(cursor, me.moves.length - 1), m = me.moves[c], x = m.name === 'Recharge' ? {type: 'Normal', category: '', power: 0, accuracy: 0} : move(m.name);
-    pn.innerHTML = `<div class="menu"><div><div class="row"><span>What will ${cap(me.name)} do?</span><span>${me.ability}</span></div><div class="moves">${me.moves.map((q, i) => { const t = q.name === 'Recharge' ? 'Normal' : move(q.name).type; return `<button class="mvb ${i === c ? 'cur' : ''}" data-act="move" data-i="${i}" id="mv${i}" ${q.disabled || (q.pp <= 0 && !one) ? 'disabled' : ''}><span class="dot" style="--t:${TC[t] || TC['???']}"></span>${q.name}</button>`; }).join('')}</div></div>
-<div class="info"><div class="row"><span>PP</span><span>${m.pp}/${m.max}</span></div><div class="row"><span>Type</span><span>${x.type}</span></div><div class="row"><span>${x.category}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span></div><b id="eff">${effect(m.name)}</b><span id="dmg">${damage(m.name)}</span><div id="use">${useLabel()}</div><div class="acts"><button data-act="party" ${s.switches.length ? '' : 'disabled'}>Pokémon</button><button data-act="run">Run</button></div></div></div>`;
+    pn.innerHTML = `<div class="menu"><div><div class="row"><span>What will ${cap(me.name)} do?</span><span>${me.ability}</span></div><div class="moves">${me.moves.map((q, i) => { const t = q.name === 'Recharge' ? 'Normal' : move(q.name).type; return `<button class="mvb ${i === c ? 'cur' : ''}" data-act="move" data-i="${i}" id="mv${i}" ${q.disabled || (q.pp <= 0 && !one) ? 'disabled' : ''}><span class="dot" style="--t:${TC[t] || TC['???']}"></span><span>${q.name}<span class="ln">${q.name === 'Recharge' ? '' : kind(move(q.name).category)}</span></span></button>`; }).join('')}</div></div>
+<div class="info"><div class="row"><span>PP</span><span>${m.pp}/${m.max}</span></div><div class="row"><span>Type</span><span>${x.type}</span></div><div class="row"><span>${kind(x.category)}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span></div><b id="eff">${effect(m.name)}</b><span id="dmg">${damage(m.name)}</span><div id="use">${useLabel()}</div><div class="acts"><button data-act="party" ${s.switches.length ? '' : 'disabled'}>Pokémon</button><button data-act="run">Run</button></div></div></div>`;
     if (refocus) $('mv' + c)?.focus({preventScroll: true});
   }
 }
@@ -1068,7 +1072,7 @@ function point() {
   if (m.name === 'Recharge') { $('use').innerHTML = useLabel(); return; }
   const x = move(m.name), r = $('panel').querySelectorAll('.info .row');
   r[0].lastChild.textContent = `${m.pp}/${m.max}`; r[1].lastChild.textContent = x.type;
-  r[2].innerHTML = `<span>${x.category}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span>`; $('eff').textContent = effect(m.name); $('dmg').textContent = damage(m.name); $('use').innerHTML = useLabel();
+  r[2].innerHTML = `<span>${kind(x.category)}${x.power ? ' ' + x.power : ''}</span><span>${x.accuracy ? `Acc ${x.accuracy}` : ''}</span>`; $('eff').textContent = effect(m.name); $('dmg').textContent = damage(m.name); $('use').innerHTML = useLabel();
 }
 document.addEventListener('keydown', (e) => {
   touch = false;
